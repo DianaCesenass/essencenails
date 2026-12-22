@@ -48,7 +48,7 @@ export default function Beneficios() {
               </div>
             </Group>
           )}
-          {sum && <LevelNotice sum={sum} />}
+          {sum && <LevelNotice sum={sum} cta />}
           <Group title="Qué incluye cada nivel" flush>
             <ul className="rows">
               {levels.map((l) => (

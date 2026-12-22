@@ -215,13 +215,16 @@ dialog.sheet::backdrop { background: rgba(43,7,20,.45); }
 .hero::before { content: ''; position: absolute; z-index: -1; pointer-events: none; inset: 0; background: linear-gradient(165deg, rgba(255,255,255,.2), rgba(255,255,255,0) 45%); }
 .hero.lv1 { color: var(--ink); background: radial-gradient(130% 110% at 10% 0%, #F7E4DE 0%, #EBCDC4 50%, #DDB7AD 100%); }
 .hero.lv1::before { background: linear-gradient(165deg, rgba(255,255,255,.55), rgba(255,255,255,0) 45%); }
-.hero.lv3 { background: radial-gradient(130% 110% at 10% 0%, #45212F 0%, #28131D 50%, #160A10 100%); }
+.hero.lv2 { color: var(--ink); background: linear-gradient(135deg, #F7C9DB 0%, #EBA2BE 42%, #FBE1EB 60%, #E39AB7 100%); }
+.hero.lv2::before { background: linear-gradient(165deg, rgba(255,255,255,.4), rgba(255,255,255,0) 45%); }
+.hero.lv3 { background: radial-gradient(130% 110% at 10% 0%, #6A213B 0%, #430D21 50%, #2B0714 100%); }
 .hero .muted { color: rgba(255,255,255,.86); }
 .hero.lv1 .muted { color: #5B3A3E; }
+.hero.lv2 .muted { color: #5A1F35; }
 .hero .lvl { display: inline-flex; padding: 5px 12px; border-radius: 99px; font-size: 13px; font-weight: 600; box-shadow: 0 0 0 1px currentColor inset; }
 .hero .btn { background: #fff; color: var(--ink); }
 .bar { height: 6px; border-radius: 99px; overflow: hidden; background: rgba(255,255,255,.24); }
-.hero.lv1 .bar { background: rgba(43,7,20,.14); }
+.hero.lv1 .bar, .hero.lv2 .bar { background: rgba(43,7,20,.14); }
 .bar.on-light { background: var(--pink-soft); }
 .bar > span { display: block; height: 100%; border-radius: 99px; background: currentColor; transition: width .8s var(--ease); }
 .wordmark { display: block; width: 84px; aspect-ratio: 765 / 245; background: currentColor; -webkit-mask: url('/brand/wordmark-essence.png') center / contain no-repeat; mask: url('/brand/wordmark-essence.png') center / contain no-repeat; }
@@ -233,7 +236,8 @@ dialog.sheet::backdrop { background: rgba(43,7,20,.45); }
 .swatch { display: inline-block; width: 30px; height: 42px; flex-shrink: 0; position: relative; border-radius: 48% 48% 40% 40% / 74% 74% 26% 26%; background: radial-gradient(120% 90% at 30% 10%, #B8325B, #8E1F3F 55%, #5A0F27); }
 .swatch::after { content: ''; position: absolute; left: 22%; top: 14%; width: 13%; height: 36%; border-radius: 99px; background: rgba(255,255,255,.5); }
 .swatch.lv1 { background: radial-gradient(120% 90% at 30% 10%, #F7E4DE, #E2BDB3 60%, #CFA196); }
-.swatch.lv3 { background: radial-gradient(120% 90% at 30% 10%, #5A2B3C, #2A1520 55%, #12080D); }
+.swatch.lv2 { background: linear-gradient(135deg, #F7C9DB, #E58FB0 45%, #FBE1EB 60%, #C9628A); }
+.swatch.lv3 { background: radial-gradient(120% 90% at 30% 10%, #7A2B45, #4A0F25 55%, #2B0714); }
 .swatch.lg { width: 54px; height: 76px; }
 .levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
 .levels b { display: block; font-family: var(--serif); font-weight: 500; font-size: 20px; margin-top: 10px; }

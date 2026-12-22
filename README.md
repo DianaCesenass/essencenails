@@ -36,9 +36,9 @@ Stack: Next.js 15 (exportación estática) + TypeScript + Supabase (Postgres, Au
 
 | Nivel | Visitas en 12 meses | Cashback | Cumpleaños | Nail art sencillo | Agenda con |
 |---|---|---|---|---|---|
-| Arena | 0 | 1% | $20 en monedero | — | 14 días |
-| Cereza | 4 | 2% | $40 en monedero | 1 gratis al mes | 21 días |
-| Ébano | 10 | 3% | $40 + aceite de cutícula | Gratis en cada visita | 45 días |
+| Clásica | 0 | 1% | $20 en monedero | — | 14 días |
+| Glam | 4 | 2% | $40 en monedero | 1 gratis al mes | 21 días |
+| Icónica | 10 | 3% | $40 + aceite de cutícula | Gratis en cada visita | 45 días |
 
 - Bono de bienvenida: $20 en la primera visita registrada.
 - Canje máximo: 50% del ticket. Tope por ticket: $5,000.
@@ -51,7 +51,7 @@ Stack: Next.js 15 (exportación estática) + TypeScript + Supabase (Postgres, Au
 - **Sin empalmes**: una restricción de la base de datos impide dos citas a la vez de la misma manicurista, aunque dos clientas reserven en el mismo segundo.
 - **Varias manicuristas**: la clienta elige o deja "con quien esté libre" y se asigna a la menos cargada del día.
 - **Comida y descansos**: horario por bloques (10–14 y 15–19 de inicio).
-- **Prioridad por nivel**: Ébano ve la agenda 45 días adelante, Arena 14.
+- **Prioridad por nivel**: Icónica ve la agenda 45 días adelante, Clásica 14.
 - **Anticipo inteligente**: solo a clientas nuevas o con inasistencia; las frecuentes confirman directo.
 - **Límite**: máximo 2 citas próximas por clienta (evita que aparten de más).
 

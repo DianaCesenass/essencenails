@@ -3,13 +3,14 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { BrandHeader } from '@/components/BrandHeader';
+import { AuthShell } from '@/components/AuthShell';
+import { Field, PasswordField } from '@/components/ui';
 
 export default function Login() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [msg, setMsg] = useState<{ t: 'ok' | 'err'; m: string } | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
@@ -18,7 +19,7 @@ export default function Login() {
     const { error } = await supabase().auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
     if (error) {
-      setMsg({ t: 'err', m: 'Correo o contraseña incorrectos.' });
+      setMsg('Correo o contraseña incorrectos.');
       return;
     }
     router.replace('/app');
@@ -30,20 +31,21 @@ export default function Login() {
     : null;
 
   return (
-    <main className="wrap stack" style={{ paddingTop: 48 }}>
-      <BrandHeader />
-      <form className="card stack" onSubmit={submit}>
-        <h2>Entrar</h2>
-        <div><label htmlFor="e">Correo</label><input id="e" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-        <div><label htmlFor="p">Contraseña</label><input id="p" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></div>
-        {msg && <div className={`msg ${msg.t}`}>{msg.m}</div>}
+    <AuthShell title="Hola de nuevo" sub="Entra para ver tu saldo y tus citas.">
+      <form className="stack" onSubmit={submit}>
+        <Field label="Correo"><input type="email" autoComplete="email" inputMode="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+        <PasswordField label="Contraseña" autoComplete="current-password" value={password} onChange={setPassword} />
+        {msg && <div className="msg err" role="alert">{msg}</div>}
         <button className="btn" disabled={busy}>{busy ? 'Entrando…' : 'Entrar'}</button>
-        {forgotLink && (
-          <a className="btn ghost" href={forgotLink} target="_blank" rel="noopener noreferrer">Olvidé mi contraseña</a>
-        )}
-        <p className="muted center" style={{ margin: 0 }}>Te mandamos una contraseña temporal por WhatsApp.</p>
       </form>
-      <p className="center muted">¿Nueva? <Link href="/registro">Crea tu cuenta</Link></p>
-    </main>
+      {forgotLink && (
+        <p className="muted center" style={{ marginTop: 20 }}>
+          ¿Olvidaste tu contraseña? <a href={forgotLink} target="_blank" rel="noopener noreferrer">Pide una temporal por WhatsApp</a>
+        </p>
+      )}
+      <p className="center" style={{ marginTop: 24, paddingTop: 20, borderTop: '1px solid var(--line)', fontSize: 15 }}>
+        ¿Primera vez? <Link href="/registro"><b>Crea tu cuenta</b></Link>
+      </p>
+    </AuthShell>
   );
 }

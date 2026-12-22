@@ -3,20 +3,21 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import type { Level } from '@/lib/types';
 
-/** Muestrario de niveles: un swatch de esmalte por nivel */
+/** Muestrario de niveles: un esmalte por nivel */
 export function LevelsPreview() {
-  const [levels, setLevels] = useState<Level[]>([]);
+  const [levels, setLevels] = useState<Level[] | null>(null);
   useEffect(() => {
     supabase().from('levels').select('*').order('min_visits').then(({ data }) => setLevels((data as Level[]) ?? []));
   }, []);
+  if (!levels) return <div className="sk" style={{ height: 140 }} />;
   if (!levels.length) return null;
   return (
-    <div className="levels" style={{ marginTop: 8 }}>
+    <div className="levels">
       {levels.map((l) => (
-        <div key={l.id} className="center" style={{ padding: '8px 0' }}>
+        <div key={l.id}>
           <span className={`swatch lg lv${l.id}`} />
-          <div style={{ fontFamily: 'var(--serif)', fontSize: 20, marginTop: 10 }}>{l.name}</div>
-          <div className="muted">{Number(l.cashback_pct)}% de regreso</div>
+          <b>{l.name}</b>
+          <span className="muted">{Number(l.cashback_pct)}% de regreso</span>
         </div>
       ))}
     </div>

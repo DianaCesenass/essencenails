@@ -25,7 +25,7 @@ export function Scanner({ onScan }: { onScan: (token: string) => void }) {
         );
       } catch {
         const el = document.getElementById('reader');
-        if (el) el.innerHTML = '<p class="msg err">No se pudo abrir la cámara. Da permiso de cámara al navegador o busca a la clienta en "Clientas".</p>';
+        if (el) el.innerHTML = '<p class="msg err">No se pudo abrir la cámara. Da permiso de cámara al navegador o búscala por nombre.</p>';
       }
     })();
     return () => {

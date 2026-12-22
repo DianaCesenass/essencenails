@@ -2,98 +2,66 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useProfile } from '@/components/useProfile';
-import { Tabs } from '@/components/Tabs';
-import { money } from '@/lib/types';
-import { currentSubscription, disablePush, enablePush, isStandalone, pushSupported } from '@/lib/push';
+import { AdminTabs } from '@/components/Tabs';
+import { Icon } from '@/components/Icon';
+import { CLIENT_TABS, Empty, Group, Initials, Item, PageHead, PageSkeleton, SegLinks, Skeleton, notify } from '@/components/ui';
+import { money, waLink } from '@/lib/types';
 
 type B = { client_id: string; full_name: string; phone: string | null; next_birthday: string; days_left: number; turning: number; level_name: string; bonus: number; gift: string | null; gift_given: boolean };
 
 export default function Cumpleanos() {
   const { profile, loading } = useProfile({ adminOnly: true });
-  const [rows, setRows] = useState<B[]>([]);
+  const [rows, setRows] = useState<B[] | null>(null);
   const [days, setDays] = useState(30);
-  const [pushOn, setPushOn] = useState<boolean | null>(null);
-  const [msg, setMsg] = useState<{ t: 'ok' | 'err'; m: string } | null>(null);
 
   const load = async () => {
     const { data, error } = await supabase().rpc('upcoming_birthdays', { p_days: days });
-    if (error) setMsg({ t: 'err', m: error.message }); else setRows((data as B[]) ?? []);
+    if (error) notify(error.message, 'err'); setRows((data as B[]) ?? []);
   };
 
   useEffect(() => { if (profile) load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [profile, days]);
-  useEffect(() => { currentSubscription().then((s) => setPushOn(!!s)).catch(() => setPushOn(false)); }, []);
-
-  const togglePush = async () => {
-    setMsg(null);
-    if (pushOn) { await disablePush(); setPushOn(false); return; }
-    const r = await enablePush();
-    if (r === 'ok') { setPushOn(true); setMsg({ t: 'ok', m: 'Listo: cada mañana a las 8:00 te llegará el resumen del día: citas, anticipos pendientes y cumpleaños.' }); }
-    else setMsg({ t: 'err', m: r });
-  };
 
   const markGift = async (b: B) => {
     const year = Number(b.next_birthday.slice(0, 4));
     const { error } = b.gift_given
       ? await supabase().from('birthday_gifts').delete().match({ client_id: b.client_id, year })
       : await supabase().from('birthday_gifts').insert({ client_id: b.client_id, year });
-    if (error) setMsg({ t: 'err', m: error.message }); else load();
+    if (error) return notify(error.message, 'err');
+    notify(b.gift_given ? 'Regalo marcado como pendiente.' : 'Regalo entregado.'); load();
   };
 
-  if (loading) return <main className="wrap"><p className="muted">Cargando…</p></main>;
-
-  const iosNotInstalled = typeof navigator !== 'undefined' && /iPhone|iPad/.test(navigator.userAgent) && !isStandalone();
+  if (loading || !profile) return <PageSkeleton />;
 
   return (
-    <main className="wrap">
-      <h1 style={{ marginBottom: 14 }}>Cumpleaños</h1>
-
-      <div className="card stack">
-        <div className="row between">
-          <div><strong>Avisos en este celular</strong><div className="muted">Resumen diario a las 8:00 a.m.</div></div>
-          <button className={`btn small ${pushOn ? 'ghost' : 'rose'}`} onClick={togglePush} disabled={pushOn === null || (!pushSupported() && !iosNotInstalled)}>
-            {pushOn ? 'Desactivar' : 'Activar'}
-          </button>
-        </div>
-        {iosNotInstalled && <p className="muted" style={{ margin: 0 }}>En iPhone: instala la app en tu pantalla de inicio y ábrela desde ahí para activar los avisos.</p>}
-        {msg && <div className={`msg ${msg.t}`}>{msg.m}</div>}
+    <main className="wrap slim">
+      <PageHead title="Clientas" />
+      <SegLinks label="Secciones de clientas" links={CLIENT_TABS} />
+      <div className="chips" role="group" aria-label="Rango de días" style={{ marginBottom: 20 }}>
+        {[7, 30, 90].map((d) => <button type="button" key={d} className="chip" aria-pressed={days === d} onClick={() => setDays(d)}>{d} días</button>)}
       </div>
-
-      <div className="row" style={{ marginBottom: 14 }}>
-        {[7, 30, 90].map((d) => (
-          <button key={d} className={`btn small ${days === d ? '' : 'ghost'}`} style={{ flex: 1 }} onClick={() => setDays(d)}>{d} días</button>
-        ))}
-      </div>
-
-      <div className="card">
-        <ul className="list">
-          {rows.map((b) => {
-            const wa = b.phone
-              ? `https://wa.me/52${b.phone}?text=${encodeURIComponent(`¡Feliz cumpleaños, ${b.full_name.split(' ')[0]}! 🎂💅 Te dejamos ${money(b.bonus)} de regalo en tu monedero Essence${b.gift ? ` y un ${b.gift.toLowerCase()} esperándote en tu próxima visita` : ''}. ¿Te apartamos cita?`)}`
-              : null;
-            return (
-              <li key={b.client_id} style={{ flexWrap: 'wrap' }}>
-                <div style={{ flex: 1, minWidth: 180 }}>
-                  <div><strong>{b.full_name}</strong></div>
-                  <div className="muted">
-                    {b.days_left === 0 ? 'Hoy' : b.days_left === 1 ? 'Mañana' : `En ${b.days_left} días`} · cumple {b.turning} · {b.level_name}
-                  </div>
-                  <div className="muted">Regalo: {money(b.bonus)} en monedero (automático){b.gift ? ` + ${b.gift.toLowerCase()}` : ''}</div>
-                </div>
-                <div className="row">
-                  {wa && <a className="btn small ghost" href={wa} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
-                  {b.gift && (
-                    <button className={`btn small ${b.gift_given ? 'ghost' : ''}`} onClick={() => markGift(b)}>
-                      {b.gift_given ? '✓ Entregado' : 'Marcar entregado'}
-                    </button>
+      <Group title="Próximos cumpleaños" note="El saldo de regalo se abona solo ese día." bare={!rows} flush={!!rows?.length}>
+        {!rows ? <Skeleton heights={[200]} /> : rows.length === 0 ? <Empty icon="cake" title="Nadie cumple en estos días">Prueba con un rango más largo.</Empty> : (
+          <ul className="rows">
+            {rows.map((b) => {
+              const wa = b.phone && waLink(b.phone, `¡Feliz cumpleaños, ${b.full_name.split(' ')[0]}! 🎂💅 Te dejamos ${money(b.bonus)} de regalo en tu monedero Essence${b.gift ? ` y un ${b.gift.toLowerCase()} esperándote en tu próxima visita` : ''}. ¿Te apartamos cita?`);
+              return (
+                <li key={b.client_id}>
+                  <Item lead={<Initials name={b.full_name} />} title={b.full_name}
+                        sub={<>Cumple {b.turning} · {b.level_name}<br />{money(b.bonus)} de saldo{b.gift ? ` y ${b.gift.toLowerCase()}` : ''}</>}
+                        end={<span className={`status${b.days_left === 0 ? '' : ' completed'}`} style={b.days_left ? { background: 'var(--bg)', color: 'var(--muted)' } : undefined}>{b.days_left === 0 ? 'Hoy' : b.days_left === 1 ? 'Mañana' : `En ${b.days_left} días`}</span>} />
+                  {(wa || b.gift) && (
+                    <div className="row wraps" style={{ gap: 8, padding: '0 16px 16px 70px' }}>
+                      {wa && <a className="btn line sm" href={wa} target="_blank" rel="noopener noreferrer"><Icon name="chat" />Felicitar</a>}
+                      {b.gift && <button type="button" className={`btn sm ${b.gift_given ? 'line' : 'soft'}`} aria-pressed={b.gift_given} onClick={() => markGift(b)}>{b.gift_given ? <><Icon name="check" />Entregado</> : 'Entregar regalo'}</button>}
+                    </div>
                   )}
-                </div>
-              </li>
-            );
-          })}
-          {rows.length === 0 && <li className="muted">No hay cumpleaños en este rango.</li>}
-        </ul>
-      </div>
-      <Tabs admin />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Group>
+      <AdminTabs />
     </main>
   );
 }

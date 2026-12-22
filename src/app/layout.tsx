@@ -4,6 +4,7 @@ import '@fontsource/bodoni-moda/500-italic.css';
 import '@fontsource-variable/instrument-sans';
 import './globals.css';
 import { SWRegister } from '@/components/SWRegister';
+import { UiHost } from '@/components/ui';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://app.essencenails.workers.dev'),
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <SWRegister />
         {children}
+        <UiHost />
       </body>
     </html>
   );

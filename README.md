@@ -15,7 +15,7 @@ Stack: Next.js 15 (exportación estática) + TypeScript + Supabase (Postgres, Au
 - En su cumpleaños recibe su regalo en el monedero automáticamente y una felicitación push.
 
 **Admin (`/admin`)**
-- Escanear QR → cobrar, sumar visita (cierra la cita del día), canjear saldo, usar el nail art del mes, entregar el aceite de cumpleaños y guardar notas de la clienta (forma, largo, tonos).
+- **Cobrar**: escanear QR → cobrar, sumar visita (cierra la cita del día), canjear saldo, usar el nail art del mes, entregar el aceite de cumpleaños y guardar notas de la clienta (forma, largo, tonos).
 - **Agenda** (`/admin/agenda`): día por día, con estado de cada cita, "Anticipo recibido", "No asistió", cancelar, WhatsApp y "Nueva cita" para clientas registradas o sin cuenta.
 - **Ajustes** (`/admin/ajustes`): precios y tiempos de servicios, bloquear días u horarios, reglas de anticipo, cancelación, limpieza entre citas y retoque.
 - Cumpleaños próximos con su regalo y botón de WhatsApp.
@@ -29,7 +29,7 @@ Stack: Next.js 15 (exportación estática) + TypeScript + Supabase (Postgres, Au
 - **Calendario** con el color de cada día y lo que necesitas en los días por venir.
 - **Cómo va el dinero**: cobros, rentas, saldo canjeado por clientas, insumos, fijos, fondo y lo que te queda.
 - **Compras reales contra lo apartado**: te avisa si tus insumos reales no son el 20%.
-- **Movimientos**: registrar cobros (los de clientas con app se hacen desde Escanear y suman cashback), gastos (con botón para cargar los fijos del mes) y rentas de estación.
+- **Movimientos**: registrar cobros (los de clientas con app se hacen desde Cobrar y suman cashback), gastos (con botón para cargar los fijos del mes) y rentas de estación.
 - **Ajustes de finanzas**: gastos fijos, metas de utilidad, % de insumos y fondo, ticket objetivo y citas posibles por día.
 
 ## Reglas del programa

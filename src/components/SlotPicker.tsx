@@ -1,6 +1,7 @@
 'use client';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { Empty, Group } from './ui';
 import { addDays, dayChip, fmtTime, mxToday, type Slot, type Staff } from '@/lib/types';
 
 type Props = {
@@ -32,6 +33,11 @@ export function SlotPicker({ serviceIds, maxDays, staff, value, onChange }: Prop
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [date, who, key]);
 
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    strip.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  }, [date]);
+
   const groups = useMemo(() => {
     const g: Record<string, Slot[]> = { Mañana: [], Tarde: [], Noche: [] };
     for (const s of slots ?? []) {
@@ -41,48 +47,55 @@ export function SlotPicker({ serviceIds, maxDays, staff, value, onChange }: Prop
     return g;
   }, [slots]);
 
+  const next = days[days.indexOf(date) + 1];
+
   return (
     <div>
       {staff.length > 1 && (
-        <>
-          <div className="section-title">¿Con quién?</div>
+        <Group title="¿Con quién?" bare>
           <div className="chips">
             <button type="button" className="chip" aria-pressed={who === null} onClick={() => setWho(null)}>Con quien esté libre</button>
             {staff.map((s) => (
               <button type="button" key={s.id} className="chip" aria-pressed={who === s.id} onClick={() => setWho(s.id)}>{s.name}</button>
             ))}
           </div>
-        </>
+        </Group>
       )}
-      <div className="section-title">Día</div>
-      <div className="chips">
-        {days.map((d) => {
-          const c = dayChip(d);
-          return (
-            <button type="button" key={d} className="chip day" aria-pressed={d === date} onClick={() => setDate(d)}>
-              <small>{d === today ? 'hoy' : c.dow}</small><b>{c.day}</b><small>{c.month}</small>
-            </button>
-          );
-        })}
-      </div>
-      <div className="section-title">Hora</div>
-      {err && <div className="msg err">{err}</div>}
-      {slots === null && !err && <p className="muted">Buscando horarios…</p>}
-      {slots?.length === 0 && <p className="muted">No hay horarios este día. Prueba otro.</p>}
-      {Object.entries(groups).map(([label, list]) => list.length > 0 && (
-        <div key={label} style={{ marginBottom: 12 }}>
-          <div className="muted" style={{ marginBottom: 6 }}>{label}</div>
-          <div className="slots">
-            {list.map((s) => (
-              <button type="button" key={s.slot_start} className="chip"
-                      aria-pressed={value?.slot_start === s.slot_start}
-                      onClick={() => onChange(s)}>
-                {fmtTime(s.slot_start)}
+      <Group title="Día" bare>
+        <div className="chips scroll" ref={strip}>
+          {days.map((d) => {
+            const c = dayChip(d);
+            return (
+              <button type="button" key={d} className="chip day" aria-pressed={d === date} onClick={() => setDate(d)}>
+                <small>{d === today ? 'hoy' : c.dow}</small><b>{c.day}</b><small>{c.month}</small>
               </button>
-            ))}
-          </div>
+            );
+          })}
         </div>
-      ))}
+      </Group>
+      <Group title="Hora" bare>
+        {err && <div className="msg err" role="alert">{err}</div>}
+        {slots === null && !err && <div className="sk" role="status" style={{ height: 100 }}><span className="sr">Buscando horarios…</span></div>}
+        {slots?.length === 0 && (
+          <div className="box"><Empty icon="clock" title="Sin horarios este día"
+            action={next && <button type="button" className="btn line sm" onClick={() => setDate(next)}>Ver el día siguiente</button>}>
+            Ya está lleno o no abrimos.</Empty></div>
+        )}
+        {Object.entries(groups).map(([label, list]) => list.length > 0 && (
+          <div key={label}>
+            <div className="slot-label">{label}</div>
+            <div className="slots">
+              {list.map((s) => (
+                <button type="button" key={s.slot_start} className="chip"
+                        aria-pressed={value?.slot_start === s.slot_start}
+                        onClick={() => onChange(s)}>
+                  {fmtTime(s.slot_start)}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </Group>
     </div>
   );
 }

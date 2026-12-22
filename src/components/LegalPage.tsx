@@ -1,11 +1,15 @@
-import Link from 'next/link';
+'use client';
+import { useRouter } from 'next/navigation';
+import { PageHead } from './ui';
 
 export function LegalPage({ title, children }: { title: string; children: React.ReactNode }) {
+  const router = useRouter();
+  // Se abre en pestaña nueva desde el registro: sin historial, regresa a la portada
+  const back = () => (window.history.length > 1 ? router.back() : router.push('/'));
   return (
-    <main className="wrap">
-      <Link href="/" className="muted">← Volver</Link>
-      <h1 style={{ margin: '14px 0' }}>{title}</h1>
-      <article className="card" style={{ lineHeight: 1.6, fontSize: 15 }}>{children}</article>
+    <main className="wrap bare slim">
+      <PageHead title={title} onBack={back} />
+      <article className="box legal">{children}</article>
     </main>
   );
 }

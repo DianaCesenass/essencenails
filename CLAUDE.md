@@ -105,7 +105,11 @@ Las llaves públicas (URL de Supabase, publishable key, VAPID pública y WhatsAp
   - Toda ruta dinámica necesita `force-static` o ser solo del lado del cliente.
 - `@supabase/supabase-js` en el cliente. La seguridad depende de **RLS + RPCs `SECURITY DEFINER`** con `is_admin()`.
 - PWA: `src/app/manifest.ts` (`start_url: /app`), `public/sw.js`, `public/_headers` (cabeceras de seguridad, `no-cache` para sw.js).
-- Tipografías: Bodoni Moda (títulos) + Instrument Sans (texto). Sistema de diseño en `src/app/globals.css`: paleta de marca (ciruela oscuro `#2B0714`, rosa hielo `#F5C6DA`, azul hielo `#B9D6F2`) sobre porcelana; logo en `public/brand/`; tarjeta tipo esmalte; swatches con forma de uña. Mantener el estilo elegante y sencillo.
+- Tipografías: Bodoni Moda (títulos de pantalla y cantidades) + Instrument Sans (todo lo demás).
+- **Sistema de diseño** en `src/app/globals.css` (reglas al inicio del archivo) y `src/components/ui.tsx`. Antes de crear algo nuevo, usa esos componentes: `PageHead`, `Group`, `Item`, `Field`, `Num`, `Chips`, `Seg`, `Sheet`, `Empty`, `Skeleton`, `ask()` (en lugar de `confirm`) y `notify()`.
+  - Paleta fija de la marca: ciruela `#2B0714` (marca y acción principal), rosa hielo `#F5C6DA` (dinero y beneficios) y azul hielo `#B9D6F2` (citas).
+  - Una sola acción principal por pantalla. Lo relacionado va en un mismo `Group`. Crear y editar se hace en una hoja (`Sheet`), no en formularios sueltos dentro de la lista.
+  - En celular la navegación va abajo; desde 960 px pasa a una barra lateral. Mantener el estilo elegante y sencillo.
 
 ### Estructura
 
@@ -113,10 +117,12 @@ Las llaves públicas (URL de Supabase, publishable key, VAPID pública y WhatsAp
 src/app/            páginas
   page.tsx          portada (LevelsPreview)
   login, registro, restablecer (cambio obligatorio de contraseña temporal)
-  app/              clienta: inicio (tarjeta + QR), agendar, beneficios, perfil (push)
-  admin/            Escanear+cobrar, agenda, ajustes, clientas (reset de contraseña),
-                    cumpleanos, finanzas (+ movimientos, ajustes)
-src/components/     Tabs, ServicePicker, SlotPicker, Scanner, useProfile, useFinance…
+  app/              clienta: inicio (tarjeta + QR), agendar (citas), beneficios (niveles), perfil
+  admin/            Hoy (siguiente cita, venta del día, pendientes), cobrar (escáner y cobro),
+                    agenda, clientas (+ cumpleanos), finanzas (metas, movimientos, resultados,
+                    ajustes) y ajustes (?ver=servicios|horario|citas|anticipos)
+src/components/     ui.tsx (piezas base), Tabs (navegación), AuthShell, Goals (semáforo), ServicePicker,
+                    SlotPicker, ClientSearch, Scanner, PushRow, useProfile, useFinance…
 src/lib/            supabase.ts, finance.ts (lógica del semáforo), push.ts, types.ts
 supabase/migrations 0001–0005 (ver nota abajo)
 supabase/functions/notifications/index.ts

@@ -28,7 +28,7 @@ export default function Home() {
         <p className="muted" style={{ marginBottom: 20 }}>Cada nivel te regresa más de lo que pagas.</p>
         <LevelsPreview />
         <ul className="rows" style={{ marginTop: 24 }}>
-          <li><Item className="plain" lead={<Lead icon="wallet" />} title="$50 de bienvenida" sub="Los recibes en tu primera visita." /></li>
+          <li><Item className="plain" lead={<Lead icon="wallet" />} title="$20 de bienvenida" sub="Los recibes en tu primera visita." /></li>
           <li><Item className="plain" lead={<Lead icon="gift" />} title="Regalo de cumpleaños" sub="Saldo en tu monedero ese día." /></li>
           <li><Item className="plain" lead={<Lead icon="calendar" tone="ice" />} title="Citas desde la app" sub="Elige servicio, día y hora." /></li>
         </ul>

@@ -36,11 +36,11 @@ Stack: Next.js 15 (exportación estática) + TypeScript + Supabase (Postgres, Au
 
 | Nivel | Visitas en 12 meses | Cashback | Cumpleaños | Nail art sencillo | Agenda con |
 |---|---|---|---|---|---|
-| Arena | 0 | 3% | $20 en monedero | — | 14 días |
-| Cereza | 4 | 4% | $40 en monedero | 1 gratis al mes | 21 días |
-| Ébano | 10 | 5% | $40 + aceite de cutícula | Gratis en cada visita | 45 días |
+| Arena | 0 | 1% | $20 en monedero | — | 14 días |
+| Cereza | 4 | 2% | $40 en monedero | 1 gratis al mes | 21 días |
+| Ébano | 10 | 3% | $40 + aceite de cutícula | Gratis en cada visita | 45 días |
 
-- Bono de bienvenida: $50 en la primera visita registrada.
+- Bono de bienvenida: $20 en la primera visita registrada.
 - Canje máximo: 50% del ticket. Tope por ticket: $5,000.
 - Todo se edita en las tablas `levels` y `settings` (o en Admin → Ajustes).
 

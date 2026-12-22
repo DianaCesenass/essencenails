@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useProfile } from '@/components/useProfile';
-import { QrSheet, Tabs } from '@/components/Tabs';
+import { Tabs, useQrSheet } from '@/components/Tabs';
 import { Icon } from '@/components/Icon';
 import { Empty, Group, Item, Lead, PageSkeleton } from '@/components/ui';
 import { LevelNotice } from '@/components/LevelNotice';
@@ -20,7 +20,7 @@ const greeting = () => {
 export default function Tarjeta() {
   const { profile, loading } = useProfile();
   const [sum, setSum] = useState<Summary | null>(null);
-  const [qr, setQr] = useState(false);
+  const qr = useQrSheet(profile?.qr_token ?? '');
   const [all, setAll] = useState(false);
   const [ledger, setLedger] = useState<LedgerRow[]>([]);
 
@@ -97,7 +97,7 @@ export default function Tarjeta() {
                 </div>
               </>
             )}
-            <button type="button" className="btn" onClick={() => setQr(true)}><Icon name="qr" />Mostrar mi código</button>
+            <button type="button" className="btn" onClick={qr.show}><Icon name="qr" />Mostrar mi código</button>
           </section>
 
           {sum && <LevelNotice sum={sum} />}
@@ -154,7 +154,7 @@ export default function Tarjeta() {
           </Group>
         </div>
       </div>
-      {qr && <QrSheet token={profile.qr_token} onClose={() => setQr(false)} />}
+      {qr.sheet}
       <Tabs qr={profile.qr_token} />
     </main>
   );

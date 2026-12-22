@@ -109,6 +109,7 @@ Las llaves públicas (URL de Supabase, publishable key, VAPID pública y WhatsAp
 - **Sistema de diseño** en `src/app/globals.css` (reglas al inicio del archivo) y `src/components/ui.tsx`. Antes de crear algo nuevo, usa esos componentes: `PageHead`, `Group`, `Item`, `Field`, `Num`, `Chips`, `Seg`, `Sheet`, `Empty`, `Skeleton`, `ask()` (en lugar de `confirm`) y `notify()`.
   - Paleta fija de la marca: ciruela `#2B0714` (marca y acción principal), rosa hielo `#F5C6DA` (dinero y beneficios) y azul hielo `#B9D6F2` (citas).
   - Una sola acción principal por pantalla. Lo relacionado va en un mismo `Group`. Crear y editar se hace en una hoja (`Sheet`), no en formularios sueltos dentro de la lista.
+  - Movimiento (`src/lib/motion.ts`, `NavFade`): crossfade entre pantallas, el QR crece desde el ícono tocado (`useQrSheet`) y blur suave detrás de hojas y menú. Usa View Transitions; sin soporte o con "Reducir movimiento" el cambio es inmediato.
   - En celular la navegación va abajo; desde 960 px pasa a una barra lateral. Mantener el estilo elegante y sencillo.
 
 ### Estructura

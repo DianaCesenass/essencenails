@@ -11,7 +11,7 @@ import { SlotPicker } from '@/components/SlotPicker';
 import { useRefresh } from '@/components/useRefresh';
 import { PushRow } from '@/components/PushRow';
 import { notifyAppt } from '@/lib/push';
-import { depositReady, type Deposit } from '@/lib/appointments';
+import { LATE_MIN, depositReady, type Deposit } from '@/lib/appointments';
 import {
   STATUS_LABEL, dayChip, fmtDay, fmtDur, fmtTime, money, waLink,
   type Appointment, type Service, type Slot, type Staff, type Summary,
@@ -210,7 +210,7 @@ function Agendar() {
             </Field>
           </Group>
           {sum?.needs_deposit && <div className="msg warn" style={{ marginBottom: 12 }}>Pedimos un anticipo que se descuenta de tu servicio. Cuando aceptemos tu cita te mandamos los datos por WhatsApp.</div>}
-          <p className="muted">Apartamos tu horario y te confirmamos por WhatsApp{profile.phone ? ` al ${profile.phone}` : ''}. Puedes cancelar desde la app hasta {cancelHours} horas antes.</p>
+          <p className="muted">Apartamos tu horario y te confirmamos por WhatsApp{profile.phone ? ` al ${profile.phone}` : ''}. Puedes cancelar desde la app hasta {cancelHours} horas antes. El día de tu cita te esperamos hasta {LATE_MIN} minutos; con más retraso podríamos reducir tu servicio o reagendarlo.</p>
           <div className="cta"><div>
             <button type="button" className="btn full" disabled={busy} onClick={book}>{busy ? 'Enviando…' : 'Solicitar cita'}</button>
           </div></div>

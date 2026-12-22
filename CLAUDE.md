@@ -149,6 +149,7 @@ wrangler.jsonc      name "app" — debe coincidir con el nombre del worker en Cl
   - Anticipo de $100 que se aparta 12 h. Máximo 2 citas activas por clienta. Sugerir la siguiente cita a los 21 días.
   - Una restricción de exclusión (btree_gist) evita que se encimen las citas.
   - **La admin acepta cada cita.** La clienta la solicita (`requested`, "Por confirmar") y el horario queda apartado. La admin la acepta (`confirmed`), la acepta pidiendo anticipo (`pending_deposit`) o la rechaza, y manda el aviso por WhatsApp con el mensaje ya escrito (`apptMessage` en `src/lib/appointments.ts`). Las 12 h del anticipo cuentan desde que se acepta. Una solicitud sin aceptar se libera al llegar su hora.
+  - Tolerancia de 15 minutos al llegar: es solo un aviso (`LATE_MIN`, Términos y recordatorio de un día antes). Nada se cancela solo; la admin decide cuándo marcar "No asistió".
   - Los horarios se bloquean desde Agenda o Ajustes (`time_off`, componente `BlockSheet`).
 - **Servicios:** 13 en `services` (Gel sencillo $150, Rubber $280, Soft gel $380, etc.). Los precios con "desde" son variables.
 - **Contraseñas:** no hay recuperación por correo. La admin usa `admin_reset_password` y obtiene una contraseña temporal `essence-XXXXXXXX`. La clienta debe cambiarla al entrar (`must_change_password`). La temporal solo se manda por WhatsApp al número registrado de la clienta.

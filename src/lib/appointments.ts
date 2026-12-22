@@ -3,6 +3,9 @@ import { fmtDay, fmtTime, money, waLink, type Appointment } from './types';
 export type ApptRow = Appointment & { profiles: { full_name: string; phone: string | null } | null };
 export const APPT_SELECT = '*, profiles!appointments_client_id_fkey(full_name, phone)';
 
+/** Tolerancia al llegar. También está escrita en los Términos y en la función notifications. */
+export const LATE_MIN = 15;
+
 export const apptName = (r: ApptRow) => r.profiles?.full_name ?? r.guest_name ?? 'Sin nombre';
 export const apptPhone = (r: ApptRow) => r.profiles?.phone ?? r.guest_phone;
 

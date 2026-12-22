@@ -120,7 +120,7 @@ Deno.serve(async (req) => {
     for (const r of d.reminders) {
       sent += await sendTo([r.user_id], r.status === 'pending_deposit'
         ? { title: 'Tu cita de mañana está sin confirmar', body: `${time(r.starts_at)} · ${r.label}. Envía tu anticipo para no perder el horario.`, url: '/app/agendar', tag: `rem-${today}` }
-        : { title: 'Mañana te esperamos 💅', body: `${time(r.starts_at)} · ${r.label}. Si no puedes venir, cancela desde la app.`, url: '/app/agendar', tag: `rem-${today}` });
+        : { title: 'Mañana te esperamos 💅', body: `${time(r.starts_at)} · ${r.label}. Te esperamos hasta 15 minutos después de tu hora. Si no puedes venir, avísanos por WhatsApp.`, url: '/app/agendar', tag: `rem-${today}` });
     }
     for (const r of d.levels) {
       const date = new Date(`${r.expires_on}T12:00:00Z`).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', timeZone: 'UTC' });

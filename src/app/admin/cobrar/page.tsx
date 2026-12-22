@@ -8,67 +8,102 @@ import { AdminTabs } from '@/components/Tabs';
 import { Scanner } from '@/components/Scanner';
 import { ClientSearch } from '@/components/ClientSearch';
 import { Icon } from '@/components/Icon';
-import { Chips, Field, Group, Item, Lead, PageHead, PageSkeleton, Seg, Skeleton, notify } from '@/components/ui';
-import { AVATARS, money, type Summary } from '@/lib/types';
+import { Chips, Field, Group, Item, Lead, PageHead, PageSkeleton, Skeleton, notify } from '@/components/ui';
+import { CashChange, cashChange } from '@/components/CashChange';
+import { APPT_SELECT, dayStart, mxDate, type ApptRow } from '@/lib/appointments';
+import { AVATARS, addDays, fmtDay, fmtTime, money, mxToday, type Summary } from '@/lib/types';
 
 type Result = { cashback: number; welcome_bonus: number; leveled_up: boolean; summary: Summary };
+type Done = Result & { amount: number; used: number; due: number; method: string; change: number | null };
+type Rules = { max_redeem_pct: number; deposit_amount: number };
+const METHODS = ['Efectivo', 'Transferencia', 'Tarjeta'];
+const cents = (n: number) => Math.round(n * 100) / 100;
 
 function Cobrar() {
   const { profile, loading } = useProfile({ adminOnly: true });
   const params = useSearchParams();
   const router = useRouter();
-  const [token, setToken] = useState<string | null>(null);
   const [client, setClient] = useState<Summary | null>(null);
-  const [serviceNames, setServiceNames] = useState<string[]>([]);
-  const [maxPct, setMaxPct] = useState<number | null>(null);
-  const [mode, setMode] = useState<'visit' | 'redeem'>('visit');
+  const [appt, setAppt] = useState<ApptRow | null>(null);
+  const [serviceNames, setServiceNames] = useState<string[] | null>(null);
+  const [rules, setRules] = useState<Rules | null>(null);
   const [amount, setAmount] = useState('');
   const [service, setService] = useState('');
   const [note, setNote] = useState('');
   const [method, setMethod] = useState('Efectivo');
+  const [paid, setPaid] = useState('');
   const [source, setSource] = useState('');
   const [redeem, setRedeem] = useState('');
-  const [used, setUsed] = useState(0);
+  const [deposit, setDeposit] = useState(false);
   const [notes, setNotes] = useState('');
   const [notesSaved, setNotesSaved] = useState(true);
-  const [done, setDone] = useState<(Result & { amount: number; used: number }) | null>(null);
+  const [done, setDone] = useState<Done | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const qr = params.get('qr');
+  const clientId = params.get('clienta');
+  const apptId = params.get('cita');
 
   useEffect(() => {
     if (!profile) return;
     const sb = supabase();
-    sb.from('settings').select('max_redeem_pct').single().then(({ data }) => data && setMaxPct(Number(data.max_redeem_pct)));
+    sb.from('settings').select('max_redeem_pct, deposit_amount').single().then(({ data }) => data && setRules(data as Rules));
     sb.from('services').select('name').in('category', ['manos', 'pies']).eq('active', true).order('category').order('sort')
-      .then(({ data }) => {
-        const names = (data ?? []).map((x: { name: string }) => x.name);
-        setServiceNames([...names, 'Otro']);
-        // Viene de una cita: deja listo el servicio principal y manda el resto a adicionales
-        const parts = (params.get('servicio') ?? '').split(' + ').filter(Boolean);
-        const main = parts.find((p) => names.includes(p));
-        if (main) { setService(main); setNote(parts.filter((p) => p !== main).join(', ').slice(0, 140)); }
-      });
-    setAmount(params.get('monto') ?? '');
-  }, [profile, params]);
+      .then(({ data }) => setServiceNames([...(data ?? []).map((x: { name: string }) => x.name), 'Otro']));
+  }, [profile]);
 
-  const lookup = useCallback(async (t: string) => {
-    setErr(null);
-    const { data, error } = await supabase().rpc('find_client_by_qr', { p_qr: t });
-    if (error) { setErr(error.message); return; }
-    const c = data as Summary;
-    setToken(t); setClient(c);
-    const { data: n } = await supabase().from('client_notes').select('notes').eq('client_id', c.client_id).maybeSingle();
+  /** Carga a la clienta con su cita: la indicada en el enlace o la de hoy más cercana a esta hora */
+  const open = useCallback(async (c: Summary, cita?: string | null) => {
+    const sb = supabase();
+    const today = mxToday();
+    let q = sb.from('appointments').select(APPT_SELECT).eq('client_id', c.client_id).in('status', ['requested', 'pending_deposit', 'confirmed']);
+    q = cita ? q.eq('id', cita) : q.gte('starts_at', dayStart(today)).lt('starts_at', dayStart(addDays(today, 1)));
+    const [{ data: a }, { data: n }] = await Promise.all([q, sb.from('client_notes').select('notes').eq('client_id', c.client_id).maybeSingle()]);
+    const gap = (r: ApptRow) => Math.abs(new Date(r.starts_at).getTime() - Date.now());
+    const mine = ((a as ApptRow[]) ?? []).sort((x, y) => gap(x) - gap(y))[0] ?? null;
+    setAppt(mine);
+    if (mine) setAmount(String(Number(mine.est_price)));
     setNotes(n?.notes ?? ''); setNotesSaved(true);
-    if (navigator.vibrate) navigator.vibrate(60);
+    setClient(c);
   }, []);
-  useEffect(() => { if (qr && profile) lookup(qr); }, [qr, profile, lookup]);
+
+  /** El código sirve una sola vez: la base lo cambia en cuanto se lee */
+  const scan = useCallback(async (token: string) => {
+    setErr(null);
+    const { data, error } = await supabase().rpc('scan_client_qr', { p_qr: token });
+    if (error) { setErr(error.message); return false; }
+    if (navigator.vibrate) navigator.vibrate(60);
+    const c = data as Summary;
+    await open(c);
+    router.replace(`/admin/cobrar?clienta=${c.client_id}`);
+    return true;
+  }, [open, router]);
+
+  useEffect(() => {
+    if (!profile || !clientId || client?.client_id === clientId || done) return;
+    setErr(null);
+    supabase().rpc('client_summary', { p_client: clientId }).then(({ data, error }) => {
+      if (error) setErr(error.message); else open(data as Summary, apptId);
+    });
+  }, [profile, clientId, apptId, client, done, open]);
+
+  // Lo que eligió al agendar: el servicio principal y el resto a adicionales
+  useEffect(() => {
+    if (!appt || !serviceNames) return;
+    const parts = appt.services_label.split(' + ');
+    const main = parts.find((x) => serviceNames.includes(x));
+    if (main) setService(main);
+    setNote(parts.filter((x) => x !== main).join(', ').slice(0, 140));
+  }, [appt, serviceNames]);
 
   const reset = () => {
-    setToken(null); setClient(null); setAmount(''); setNote(''); setService(''); setSource(''); setMethod('Efectivo');
-    setRedeem(''); setUsed(0); setMode('visit'); setDone(null); setErr(null);
+    setClient(null); setAppt(null); setAmount(''); setNote(''); setService(''); setSource(''); setMethod('Efectivo');
+    setPaid(''); setRedeem(''); setDeposit(false); setDone(null); setErr(null);
     router.replace('/admin/cobrar');
   };
+
+  const total = Number(amount) || 0;
+  const used = Number(redeem) || 0;
+  const due = Math.max(0, cents(total - used - (deposit ? Number(rules?.deposit_amount ?? 0) : 0)));
 
   const applyNailArt = async () => {
     const { data, error } = await supabase().rpc('use_nail_art', { p_client: client!.client_id });
@@ -87,32 +122,19 @@ function Cobrar() {
     if (error) notify(error.message, 'err'); else { setNotesSaved(true); notify('Notas guardadas.'); }
   };
 
-  const registerVisit = async (e: React.FormEvent) => {
+  const register = async (e: React.FormEvent) => {
     e.preventDefault();
-    const n = Number(amount);
-    if (!token || !(n > 0)) return;
+    if (!client || !(total > 0)) return;
     if (!service) return setErr('Elige el servicio.');
     setBusy(true); setErr(null);
-    const { data, error } = await supabase().rpc('checkout', {
-      p_qr: token, p_amount: n, p_method: method, p_service: service, p_source: source || null,
-      p_extras: note || null, p_note: note || null,
+    const { data, error } = await supabase().rpc('checkout_client', {
+      p_client: client.client_id, p_amount: total, p_method: method, p_service: service, p_redeem: used,
+      p_source: source || null, p_extras: note || null, p_appointment: appt?.id ?? null,
     });
     setBusy(false);
     if (error) return setErr(error.message);
-    setDone({ ...(data as { visit: Result }).visit, amount: n, used });
+    setDone({ ...(data as { visit: Result }).visit, amount: total, used, due, method, change: method === 'Efectivo' ? cashChange(due, paid) : null });
     window.scrollTo(0, 0);
-  };
-
-  const doRedeem = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!client) return;
-    setBusy(true); setErr(null);
-    const { data, error } = await supabase().rpc('redeem_cashback', {
-      p_client: client.client_id, p_amount: Number(redeem), p_ticket: Number(amount),
-    });
-    setBusy(false);
-    if (error) return setErr(error.message);
-    setUsed(used + Number(redeem)); setClient(data as Summary); setRedeem(''); setMode('visit');
   };
 
   if (loading || !profile) return <PageSkeleton />;
@@ -122,11 +144,12 @@ function Cobrar() {
     return (
       <main className="wrap slim">
         <PageHead title="Cobro registrado" sub={s.full_name} />
+        {!!done.change && done.change > 0 && <div className="msg change ok" style={{ marginBottom: 20 }}><span>Dale de feria</span><b>{money(done.change)}</b></div>}
         <Group flush>
           <ul className="rows">
-            <li><Item title="Total del ticket" end={<span className="num">{money(done.amount)}</span>} /></li>
+            <li><Item title="Total de la cuenta" end={<span className="num">{money(done.amount)}</span>} /></li>
             {done.used > 0 && <li><Item title="Pagó con saldo" end={<span className="num">−{money(done.used)}</span>} /></li>}
-            {done.used > 0 && <li><Item title="Recibiste" end={<b className="num">{money(done.amount - done.used)}</b>} /></li>}
+            <li><Item title={`Recibes en ${done.method.toLowerCase()}`} end={<b className="num">{money(done.due)}</b>} /></li>
             <li><Item title="Cashback que ganó" end={<span className="num pos">+{money(done.cashback)}</span>} /></li>
             {done.welcome_bonus > 0 && <li><Item title="Bono de bienvenida" end={<span className="num pos">+{money(done.welcome_bonus)}</span>} /></li>}
             <li><Item className="sum" title="Su saldo ahora" end={<span className="num">{money(s.balance)}</span>} /></li>
@@ -147,11 +170,11 @@ function Cobrar() {
       <main className="wrap">
         <PageHead title="Cobrar" />
         {err && <div className="msg err" role="alert" style={{ marginBottom: 20 }}>{err}</div>}
-        {qr && !err ? <Skeleton heights={[120, 300]} /> : (
+        {clientId && !err ? <Skeleton heights={[120, 300]} /> : (
           <div className="cols">
-            <Group title="Escanea su código" note="Está en su app, en el botón Mi código." bare><Scanner onScan={lookup} /></Group>
+            <Group title="Escanea su código" note="Está en su app, en el botón Mi código." bare><Scanner onScan={scan} /></Group>
             <div>
-              <Group title="O búscala" bare><ClientSearch onPick={(c) => lookup(c.qr_token)} /></Group>
+              <Group title="O búscala" bare><ClientSearch onPick={(c) => { setErr(null); router.replace(`/admin/cobrar?clienta=${c.id}`); }} /></Group>
               <Group title="¿No usa la app?" flush>
                 <Item lead={<Lead icon="wallet" />} title="Cobrar sin cuenta" sub="Registra la venta, sin cashback." href="/admin/finanzas/movimientos?tab=cobros&nuevo=1" />
               </Group>
@@ -164,7 +187,8 @@ function Cobrar() {
   }
 
   const bal = Number(client.balance);
-  const maxUse = Math.floor(Math.min(bal, Number(amount || 0) * (maxPct ?? 100) / 100) * 100) / 100;
+  const maxUse = Math.floor(Math.min(bal, total * Number(rules?.max_redeem_pct ?? 0) / 100) * 100) / 100;
+  const cashback = cents(total * Number(client.level.cashback_pct) / 100);
   const perks = client.gift_pending || client.nail_art_status === 'available' || client.nail_art_status === 'included';
 
   return (
@@ -195,41 +219,59 @@ function Cobrar() {
             </Group>
           )}
 
-          <Group title={mode === 'visit' ? 'Ticket' : 'Pagar con saldo'}>
-            <div className="stack" style={{ gap: 20 }}>
-              <Seg label="Qué vas a registrar" value={mode} onChange={(m) => { setMode(m); setErr(null); }}
-                   options={[{ k: 'visit', label: 'Cobrar' }, { k: 'redeem', label: 'Usar saldo', disabled: bal <= 0 }]} />
-              <form className="stack" style={{ gap: 20 }} onSubmit={mode === 'visit' ? registerVisit : doRedeem}>
-                <Field label="Total del ticket" hint={mode === 'visit' && Number(amount) > 0
-                  ? `Gana ${money(Math.round(Number(amount) * Number(client.level.cashback_pct)) / 100)} de cashback` : undefined}>
+          <form onSubmit={register}>
+            <Group title="Cuenta" note={appt ? `Cita de ${mxDate(appt.starts_at) === mxToday() ? 'hoy' : fmtDay(appt.starts_at).toLowerCase()}, ${fmtTime(appt.starts_at)}` : 'No tiene cita hoy. Escribe el total.'}>
+              <div className="stack" style={{ gap: 20 }}>
+                <Field label="Total de la cuenta" hint={appt ? `Eligió ${money(appt.est_price)} al agendar. Cámbialo si se hizo algo más o algo menos.` : undefined}>
                   <span className="affix amount has-pre"><span className="pre">$</span>
                     <input type="number" inputMode="decimal" min="1" step="0.01" required value={amount} onChange={(e) => setAmount(e.target.value)} /></span>
                 </Field>
-                {mode === 'visit' ? (
-                  <>
-                    {used > 0 && <div className="msg ok">Ya se usaron {money(used)} de saldo. Recibe <b>{money(Math.max(0, Number(amount) - used))}</b> y registra el ticket completo.</div>}
-                    <Field label="Servicio">
-                      <select required value={service} onChange={(e) => setService(e.target.value)}>
-                        <option value="">Elige…</option>
-                        {serviceNames.map((x) => <option key={x}>{x}</option>)}
-                      </select>
-                    </Field>
-                    <Field label="Adicionales (opcional)"><input maxLength={140} placeholder="Retiro, diseño, cristalería…" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
-                    <Chips label="Pagó con" options={['Efectivo', 'Transferencia', 'Tarjeta']} value={method} onChange={setMethod} />
-                    {client.total_visits === 0 && <Chips label="¿Cómo nos conoció?" options={['Instagram', 'Maps', 'Recomendación', 'Obsession', 'Otro']} value={source} onChange={setSource} />}
-                  </>
-                ) : (
-                  <Field label="Saldo a usar" hint={Number(amount) > 0
-                    ? `Máximo ${money(maxUse)} en este ticket` : `Tiene ${money(bal)}${maxPct ? `. Puede cubrir hasta el ${maxPct}% del ticket` : ''}`}>
-                    <span className="affix has-pre"><span className="pre">$</span>
-                      <input type="number" inputMode="decimal" min="0.01" step="0.01" max={maxUse || bal} required value={redeem} onChange={(e) => setRedeem(e.target.value)} /></span>
-                  </Field>
+                <Field label="Servicio">
+                  <select required value={service} onChange={(e) => setService(e.target.value)}>
+                    <option value="">Elige…</option>
+                    {(serviceNames ?? []).map((x) => <option key={x}>{x}</option>)}
+                  </select>
+                </Field>
+                <Field label="Adicionales (opcional)"><input maxLength={140} placeholder="Retiro, diseño, cristalería…" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+              </div>
+            </Group>
+
+            <Group title="Pago">
+              <div className="stack" style={{ gap: 20 }}>
+                {bal > 0 && (
+                  <div className="row" style={{ alignItems: 'flex-start' }}>
+                    <div className="grow">
+                      <Field label="Usar su saldo (opcional)" hint={total > 0 ? `Tiene ${money(bal)}. Puede usar hasta ${money(maxUse)} en esta cuenta.` : `Tiene ${money(bal)}. Escribe primero el total.`}>
+                        <span className="affix has-pre"><span className="pre">$</span>
+                          <input type="number" inputMode="decimal" min="0" step="0.01" max={maxUse} disabled={!(maxUse > 0)} value={redeem} onChange={(e) => setRedeem(e.target.value)} /></span>
+                      </Field>
+                    </div>
+                    <button type="button" className="btn soft sm" style={{ marginTop: 30 }} disabled={!(maxUse > 0)} onClick={() => setRedeem(used === maxUse ? '' : String(maxUse))}>{used > 0 && used === maxUse ? 'Quitar' : 'Máximo'}</button>
+                  </div>
                 )}
-                {err && <div className="msg err" role="alert">{err}</div>}
-                <button className="btn" disabled={busy}>{busy ? 'Guardando…' : mode === 'visit' ? 'Registrar cobro' : 'Usar saldo'}</button>
-              </form>
-            </div>
-          </Group>
+                {appt && client.needs_deposit && Number(rules?.deposit_amount) > 0 && (
+                  <label className="check-row"><input type="checkbox" checked={deposit} onChange={(e) => setDeposit(e.target.checked)} /><span>Ya dejó su anticipo de {money(rules!.deposit_amount)}</span></label>
+                )}
+                <Chips label="Método de pago" options={METHODS} value={method} onChange={setMethod} />
+                {method === 'Efectivo' && <CashChange due={due} paid={paid} onPaid={setPaid} />}
+                {client.total_visits === 0 && <Chips label="¿Cómo nos conoció?" options={['Instagram', 'Maps', 'Recomendación', 'Obsession', 'Otro']} value={source} onChange={setSource} />}
+              </div>
+            </Group>
+
+            {total > 0 && (
+              <Group title="Antes de registrar" flush>
+                <ul className="rows">
+                  <li><Item title="Total" end={<span className="num">{money(total)}</span>} /></li>
+                  {used > 0 && <li><Item title="Paga con saldo" end={<span className="num neg">−{money(used)}</span>} /></li>}
+                  {deposit && <li><Item title="Anticipo" end={<span className="num neg">−{money(rules!.deposit_amount)}</span>} /></li>}
+                  <li><Item className="sum" title="Te paga" end={<span className="num">{money(due)}</span>} /></li>
+                  <li><Item title={`Gana ${Number(client.level.cashback_pct)}% de cashback`} sub="Sobre el total" end={<span className="num pos">+{money(cashback)}</span>} /></li>
+                </ul>
+              </Group>
+            )}
+            {err && <div className="msg err" role="alert" style={{ marginBottom: 16 }}>{err}</div>}
+            <button className="btn full" style={{ marginBottom: 28 }} disabled={busy}>{busy ? 'Guardando…' : 'Registrar cobro'}</button>
+          </form>
         </div>
 
         <Group title="Notas del equipo" note="Ella no las ve.">

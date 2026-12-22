@@ -8,12 +8,14 @@ import { Icon } from '@/components/Icon';
 import { Empty, Field, Group, Item, Lead, PageHead, PageSkeleton, Skeleton, ask, notify } from '@/components/ui';
 import { ServicePicker, priceOf, quote } from '@/components/ServicePicker';
 import { SlotPicker } from '@/components/SlotPicker';
+import { useRefresh } from '@/components/useRefresh';
+import { depositReady, type Deposit } from '@/lib/appointments';
 import {
   STATUS_LABEL, dayChip, fmtDay, fmtDur, fmtTime, money, waLink,
   type Appointment, type Service, type Slot, type Staff, type Summary,
 } from '@/lib/types';
 
-type Booked = { id: string; status: string; est_price: number; label: string; deposit_amount: number; deposit_info: string; hold_hours: number };
+type Booked = { id: string; label: string };
 
 function Agendar() {
   const params = useSearchParams();
@@ -23,6 +25,7 @@ function Agendar() {
   const [staff, setStaff] = useState<Staff[]>([]);
   const [mine, setMine] = useState<Appointment[] | null>(null);
   const [cancelHours, setCancelHours] = useState(24);
+  const [deposit, setDeposit] = useState<Deposit | null>(null);
   const [step, setStep] = useState<'list' | 'services' | 'time' | 'confirm' | 'done'>(params.get('nueva') ? 'services' : 'list');
   const [ids, setIds] = useState<number[]>([]);
   const [slot, setSlot] = useState<Slot | null>(null);
@@ -35,7 +38,7 @@ function Agendar() {
   const loadMine = async () => {
     // La admin puede leer todas las citas: aquí solo van las propias
     const { data } = await supabase().from('appointments').select('*').eq('client_id', profile!.id)
-      .in('status', ['pending_deposit', 'confirmed']).gt('starts_at', new Date().toISOString()).order('starts_at');
+      .in('status', ['requested', 'pending_deposit', 'confirmed']).gt('starts_at', new Date().toISOString()).order('starts_at');
     setMine((data as Appointment[]) ?? []);
   };
 
@@ -45,9 +48,12 @@ function Agendar() {
     sb.rpc('client_summary').then(({ data }) => setSum(data as Summary));
     sb.from('services').select('*').eq('active', true).then(({ data }) => setServices((data as Service[]) ?? []));
     sb.from('staff').select('id, name').eq('active', true).order('sort').then(({ data }) => setStaff((data as Staff[]) ?? []));
-    sb.from('settings').select('cancel_hours').single().then(({ data }) => data && setCancelHours(data.cancel_hours));
+    sb.from('settings').select('cancel_hours, deposit_amount, deposit_info, deposit_hold_hours').single()
+      .then(({ data }) => { if (data) { setCancelHours(data.cancel_hours); setDeposit(data as Deposit); } });
     loadMine();
   }, [profile]);
+
+  useRefresh(loadMine, !!profile && step === 'list');   // para ver cuando el salón acepta la cita
 
   useEffect(() => { window.scrollTo(0, 0); }, [step]);
 
@@ -76,7 +82,7 @@ function Agendar() {
   };
 
   const canCancel = (a: Appointment) =>
-    a.status === 'pending_deposit' || new Date(a.starts_at).getTime() - Date.now() >= cancelHours * 3600_000;
+    a.status !== 'confirmed' || new Date(a.starts_at).getTime() - Date.now() >= cancelHours * 3600_000;
 
   const nStep = step === 'services' ? 1 : step === 'time' ? 2 : 3;
   const inFlow = step === 'services' || step === 'time' || step === 'confirm';
@@ -85,7 +91,7 @@ function Agendar() {
     <main className={`wrap slim${inFlow ? ' has-cta' : ''}`}>
       {inFlow && (
         <>
-          <PageHead title={step === 'services' ? '¿Qué te vas a hacer?' : step === 'time' ? '¿Cuándo vienes?' : 'Confirma tu cita'}
+          <PageHead title={step === 'services' ? '¿Qué te vas a hacer?' : step === 'time' ? '¿Cuándo vienes?' : 'Revisa tu cita'}
                     sub={`Paso ${nStep} de 3`}
                     onBack={() => { setMsg(null); setStep(step === 'services' ? 'list' : step === 'time' ? 'services' : 'time'); }} />
           <div className="steps" aria-hidden>{[1, 2, 3].map((n) => <i key={n} className={n <= nStep ? 'on' : ''} />)}</div>
@@ -121,9 +127,11 @@ function Agendar() {
                         <p className="muted">Aprox. {money(a.est_price)}</p>
                       </div>
                     </div>
+                    {a.status === 'requested' && <div className="msg">Tu horario está apartado. Te confirmamos por WhatsApp.</div>}
                     {a.status === 'pending_deposit' && (
                       <>
-                        <div className="msg warn">Tu horario está apartado. Envía tu anticipo para confirmarlo o se liberará.</div>
+                        <div className="msg warn">Para confirmarla, envía tu anticipo{deposit ? ` de ${money(deposit.deposit_amount)}` : ''} o el horario se liberará.</div>
+                        {deposit && depositReady(deposit) && <p style={{ whiteSpace: 'pre-line' }}>{deposit.deposit_info}</p>}
                         {wa && (
                           <a className="btn" target="_blank" rel="noopener noreferrer"
                              href={waLink(wa, `Hola, soy ${profile.full_name}. Aparté cita el ${fmtDay(a.starts_at)} a las ${fmtTime(a.starts_at)} (${a.services_label}). Aquí va mi comprobante de anticipo:`)}>
@@ -199,37 +207,29 @@ function Agendar() {
               <textarea maxLength={280} placeholder="Forma almendra, tono nude…" value={notes} onChange={(e) => setNotes(e.target.value)} />
             </Field>
           </Group>
-          {sum?.needs_deposit && <div className="msg warn" style={{ marginBottom: 12 }}>Pedimos un anticipo que se descuenta de tu servicio. Al confirmar te damos los datos.</div>}
-          <p className="muted">Puedes cancelar desde la app hasta {cancelHours} horas antes.</p>
+          {sum?.needs_deposit && <div className="msg warn" style={{ marginBottom: 12 }}>Pedimos un anticipo que se descuenta de tu servicio. Cuando aceptemos tu cita te mandamos los datos por WhatsApp.</div>}
+          <p className="muted">Apartamos tu horario y te confirmamos por WhatsApp{profile.phone ? ` al ${profile.phone}` : ''}. Puedes cancelar desde la app hasta {cancelHours} horas antes.</p>
           <div className="cta"><div>
-            <button type="button" className="btn full" disabled={busy} onClick={book}>{busy ? 'Apartando…' : 'Confirmar cita'}</button>
+            <button type="button" className="btn full" disabled={busy} onClick={book}>{busy ? 'Enviando…' : 'Solicitar cita'}</button>
           </div></div>
         </>
       )}
 
       {step === 'done' && booked && slot && (
         <>
-          <PageHead title={booked.status === 'confirmed' ? 'Tu cita está confirmada' : 'Tu horario está apartado'} />
+          <PageHead title="Solicitud enviada" sub="Tu horario ya está apartado" />
           <section className="next" style={{ marginBottom: 28 }}>
             <p style={{ fontWeight: 600 }}>{fmtDay(slot.slot_start)}</p>
             <p className="time" style={{ margin: '6px 0 0' }}>{fmtTime(slot.slot_start)}</p>
             <p className="muted" style={{ marginTop: 8 }}>{booked.label}</p>
           </section>
-          {booked.status === 'pending_deposit' && (
-            <Group title={`Envía tu anticipo de ${money(booked.deposit_amount)}`}>
-              <div className="stack">
-                <p style={{ whiteSpace: 'pre-line' }}>{booked.deposit_info}</p>
-                <div className="msg warn">Si no lo recibimos en {booked.hold_hours} horas, el horario se libera.</div>
-                {wa && (
-                  <a className="btn" target="_blank" rel="noopener noreferrer"
-                     href={waLink(wa, `Hola, soy ${profile.full_name}. Aparté cita el ${fmtDay(slot.slot_start)} a las ${fmtTime(slot.slot_start)} (${booked.label}). Aquí va mi comprobante de anticipo:`)}>
-                    Enviar comprobante por WhatsApp
-                  </a>
-                )}
-              </div>
-            </Group>
-          )}
-          <button type="button" className="btn line" onClick={() => setStep('list')}>Ver mis citas</button>
+          <Group title="Qué sigue" flush>
+            <ul className="rows">
+              <li><Item lead={<Lead icon="clock" tone="ice" />} title="Revisamos tu solicitud" sub="Mientras tanto nadie más puede tomar tu horario." /></li>
+              <li><Item lead={<Lead icon="chat" tone="ice" />} title="Te confirmamos por WhatsApp" sub={sum?.needs_deposit ? 'Ahí te mandamos los datos para tu anticipo.' : profile.phone ? `Al ${profile.phone}` : undefined} /></li>
+            </ul>
+          </Group>
+          <button type="button" className="btn full" onClick={() => setStep('list')}>Ver mis citas</button>
         </>
       )}
       <Tabs qr={profile.qr_token} />

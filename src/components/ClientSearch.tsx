@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase';
 import { Icon } from './Icon';
 import { Initials, Item } from './ui';
 
-export type ClientHit = { id: string; full_name: string; phone: string | null; qr_token: string };
+export type ClientHit = { id: string; full_name: string; phone: string | null };
 
 /** Busca clientas por nombre o celular */
 export function ClientSearch({ onPick }: { onPick: (c: ClientHit) => void }) {
@@ -16,7 +16,7 @@ export function ClientSearch({ onPick }: { onPick: (c: ClientHit) => void }) {
     if (term.length < 2) { setHits(null); return; }
     let live = true;
     const t = setTimeout(async () => {
-      const { data } = await supabase().from('profiles').select('id, full_name, phone, qr_token')
+      const { data } = await supabase().from('profiles').select('id, full_name, phone')
         .eq('role', 'client').or(`full_name.ilike.%${term}%,phone.ilike.%${term}%`).limit(8);
       if (live) setHits((data as ClientHit[]) ?? []);
     }, 250);

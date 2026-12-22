@@ -6,16 +6,15 @@ import { useProfile } from '@/components/useProfile';
 import { AdminTabs } from '@/components/Tabs';
 import { PushRow } from '@/components/PushRow';
 import { Icon } from '@/components/Icon';
-import { Empty, Field, Group, Item, Lead, Num, PageHead, PageSkeleton, Sheet, ask, notify } from '@/components/ui';
-import { mxDate } from '@/lib/appointments';
-import { fmtDay, fmtDur, fmtTime, money, mxToday, type Service, type Staff } from '@/lib/types';
+import { Empty, Field, Group, Item, Lead, Num, PageHead, PageSkeleton, Sheet, notify } from '@/components/ui';
+import { BlockSheet, offWhen, unblock, type Off } from '@/components/BlockSheet';
+import { fmtDur, money, mxToday, type Service, type Staff } from '@/lib/types';
 
 type Settings = {
   deposit_amount: number; deposit_info: string; deposit_hold_hours: number; cancel_hours: number;
   buffer_min: number; min_lead_hours: number; rebook_days: number; welcome_bonus: number; max_active_appointments: number;
 };
 type Hours = { staff_id: string; weekday: number; start_time: string; end_time: string };
-type Off = { id: number; staff_id: string | null; starts_at: string; ends_at: string; reason: string | null };
 
 type View = 'servicios' | 'horario' | 'citas' | 'anticipos';
 type Draft = Pick<Service, 'category' | 'name' | 'duration_min' | 'price' | 'price_from' | 'active'> & { id: number | null };
@@ -35,7 +34,6 @@ function Ajustes() {
   const [staff, setStaff] = useState<Staff[]>([]);
   const [hours, setHours] = useState<Hours[]>([]);
   const [off, setOff] = useState<Off[]>([]);
-  const [blk, setBlk] = useState({ date: mxToday(), from: '10:00', to: '19:00', staff: '', reason: '' });
   const [err, setErr] = useState<string | null>(null);
   const [svc, setSvc] = useState<Draft | null>(null);
   const [blocking, setBlocking] = useState(false);
@@ -74,33 +72,10 @@ function Ajustes() {
     if (error) notify(error.message, 'err'); else notify('Reglas guardadas.');
   };
 
-  const block = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (blk.to <= blk.from) return setErr('La hora de fin debe ser después de la de inicio.');
-    const { error } = await supabase().from('time_off').insert({
-      staff_id: blk.staff || null,
-      starts_at: new Date(`${blk.date}T${blk.from}:00-06:00`).toISOString(),
-      ends_at: new Date(`${blk.date}T${blk.to}:00-06:00`).toISOString(),
-      reason: blk.reason || null,
-    });
-    if (error) return setErr(error.message);
-    setBlocking(false); load();
-    notify('Horario bloqueado. Las citas que ya estaban en ese rango no se mueven: revísalas en la agenda.');
-  };
-  const unblock = async (id: number) => {
-    if (!await ask({ title: '¿Quitar este bloqueo?', text: 'Las clientas podrán agendar en ese horario.', ok: 'Quitar bloqueo' })) return;
-    const { error } = await supabase().from('time_off').delete().eq('id', id);
-    if (error) notify(error.message, 'err'); else load();
-  };
   const logout = async () => { await supabase().auth.signOut(); router.replace('/'); };
 
   if (loading || !cfg) return <PageSkeleton />;
   const set = (k: keyof Settings) => (v: number) => setCfg({ ...cfg, [k]: v });
-  const when = (o: Off) => {
-    const a = mxDate(o.starts_at), b = mxDate(o.ends_at);
-    return a === b ? `${fmtDay(o.starts_at)}, ${fmtTime(o.starts_at)} a ${fmtTime(o.ends_at)}`
-      : `${fmtDay(o.starts_at)}, ${fmtTime(o.starts_at)} al ${fmtDay(o.ends_at).toLowerCase()}, ${fmtTime(o.ends_at)}`;
-  };
   const back = { href: '/admin/ajustes', label: 'Ajustes' };
 
   return (
@@ -161,14 +136,14 @@ function Ajustes() {
       {view === 'horario' && (
         <>
           <PageHead title="Horario" back={back}>
-            <button type="button" className="btn sm" onClick={() => { setErr(null); setBlocking(true); }}><Icon name="plus" />Bloqueo</button>
+            <button type="button" className="btn sm" onClick={() => setBlocking(true)}><Icon name="plus" />Bloqueo</button>
           </PageHead>
           <Group title="Días bloqueados" note="Nadie puede agendar en estos horarios." flush={!!off.length}>
             {off.length === 0 ? <Empty icon="clock" title="Sin bloqueos próximos" /> : (
               <ul className="rows">
                 {off.map((o) => (
-                  <li key={o.id}><Item title={o.reason || 'Bloqueado'} sub={<>{when(o)}<br />{o.staff_id ? staff.find((s) => s.id === o.staff_id)?.name : 'Todo el local'}</>}
-                    end={<button type="button" className="icon-btn bare" aria-label="Quitar bloqueo" onClick={() => unblock(o.id)}><Icon name="close" /></button>} /></li>
+                  <li key={o.id}><Item title={o.reason || 'Bloqueado'} sub={<>{offWhen(o)}<br />{o.staff_id ? staff.find((s) => s.id === o.staff_id)?.name : 'Todo el local'}</>}
+                    end={<button type="button" className="icon-btn bare" aria-label="Quitar bloqueo" onClick={async () => { if (await unblock(o.id)) load(); }}><Icon name="close" /></button>} /></li>
                 ))}
               </ul>
             )}
@@ -213,7 +188,7 @@ function Ajustes() {
                 <div className="stack">
                   <Field label="Monto" hint="Pon 0 para no pedirlo."><Num pre="$" value={cfg.deposit_amount} onChange={set('deposit_amount')} /></Field>
                   <Field label="Tiempo para pagarlo" hint="Después, el horario se libera."><Num suf="horas" min={1} max={72} value={cfg.deposit_hold_hours} onChange={set('deposit_hold_hours')} /></Field>
-                  <Field label="Datos para pagar" hint="La clienta los ve al apartar su cita."><textarea value={cfg.deposit_info} maxLength={300} onChange={(e) => setCfg({ ...cfg, deposit_info: e.target.value })} /></Field>
+                  <Field label="Datos para pagar" hint="Se le mandan a la clienta cuando aceptas su cita con anticipo."><textarea value={cfg.deposit_info} maxLength={300} onChange={(e) => setCfg({ ...cfg, deposit_info: e.target.value })} /></Field>
                 </div>
               </Group>
               <Group title="Bienvenida">
@@ -250,28 +225,7 @@ function Ajustes() {
           </form>
         </Sheet>
       )}
-      {blocking && (
-        <Sheet title="Bloquear horario" onClose={() => setBlocking(false)}>
-          <form className="stack" onSubmit={block}>
-            <Field label="Día"><input type="date" required value={blk.date} onChange={(e) => setBlk({ ...blk, date: e.target.value })} /></Field>
-            <div className="two">
-              <Field label="Desde"><input type="time" required value={blk.from} onChange={(e) => setBlk({ ...blk, from: e.target.value })} /></Field>
-              <Field label="Hasta"><input type="time" required value={blk.to} onChange={(e) => setBlk({ ...blk, to: e.target.value })} /></Field>
-            </div>
-            {staff.length > 1 && (
-              <Field label="Para quién">
-                <select value={blk.staff} onChange={(e) => setBlk({ ...blk, staff: e.target.value })}>
-                  <option value="">Todo el local</option>
-                  {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </select>
-              </Field>
-            )}
-            <Field label="Motivo (opcional)"><input value={blk.reason} onChange={(e) => setBlk({ ...blk, reason: e.target.value })} /></Field>
-            {err && <div className="msg err" role="alert">{err}</div>}
-            <button className="btn">Bloquear</button>
-          </form>
-        </Sheet>
-      )}
+      {blocking && <BlockSheet date={mxToday()} staff={staff} onClose={() => setBlocking(false)} onDone={() => { setBlocking(false); load(); }} />}
     </main>
   );
 }

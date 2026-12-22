@@ -159,7 +159,10 @@ input[type='checkbox']:focus-visible { outline: 2px solid var(--wine); outline-o
 .msg.err { background: var(--err-soft); color: var(--err); }
 .msg.ok { background: var(--ok-soft); color: var(--ok); }
 .msg.warn { background: var(--warn-soft); color: var(--warn); }
+.msg.change { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.msg.change b { font-family: var(--serif); font-size: 28px; font-weight: 500; line-height: 1; }
 .status { display: inline-block; font-size: 12.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; white-space: nowrap; background: var(--pink-soft); color: var(--wine); }
+.status.requested { background: var(--pink); color: var(--ink); }
 .status.pending_deposit { background: var(--warn-soft); color: var(--warn); }
 .status.confirmed { background: var(--ice-soft); color: var(--ice-ink); }
 .status.completed { background: var(--ok-soft); color: var(--ok); }

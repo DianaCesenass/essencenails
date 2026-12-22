@@ -15,8 +15,8 @@ Stack: Next.js 15 (exportación estática) + TypeScript + Supabase (Postgres, Au
 - En su cumpleaños recibe su regalo en el monedero automáticamente y una felicitación push.
 
 **Admin (`/admin`)**
-- **Cobrar**: escanear QR → cobrar, sumar visita (cierra la cita del día), canjear saldo, usar el nail art del mes, entregar el aceite de cumpleaños y guardar notas de la clienta (forma, largo, tonos).
-- **Agenda** (`/admin/agenda`): día por día, con estado de cada cita, "Anticipo recibido", "No asistió", cancelar, WhatsApp y "Nueva cita" para clientas registradas o sin cuenta.
+- **Cobrar**: escanear QR (de un solo uso) → cobrar con el precio de su cita (editable), sumar visita, usar saldo, calcular la feria, usar el nail art del mes, entregar el aceite de cumpleaños y guardar notas de la clienta (forma, largo, tonos).
+- **Agenda** (`/admin/agenda`): día por día, con estado de cada cita, "Anticipo recibido", "No asistió", aceptar o rechazar solicitudes, confirmar por WhatsApp, bloquear horarios, cancelar y "Nueva cita" para clientas registradas o sin cuenta.
 - **Ajustes** (`/admin/ajustes`): precios y tiempos de servicios, bloquear días u horarios, reglas de anticipo, cancelación, limpieza entre citas y retoque.
 - Cumpleaños próximos con su regalo y botón de WhatsApp.
 - Resumen push a las 8:00 a.m.: citas del día, anticipos pendientes y cumpleaños.

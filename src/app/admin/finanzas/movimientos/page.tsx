@@ -7,9 +7,10 @@ import { useProfile } from '@/components/useProfile';
 import { useFinance } from '@/components/useFinance';
 import { MonthSwitch, useMonth } from '@/components/MonthSwitch';
 import { AdminTabs } from '@/components/Tabs';
+import { CashChange, cashChange } from '@/components/CashChange';
 import { Icon } from '@/components/Icon';
 import { Chips, Empty, FINANCE_TABS, Field, Group, Item, Lead, PageHead, PageSkeleton, SegLinks, Sheet, Skeleton, ask, notify } from '@/components/ui';
-import { mxToday } from '@/lib/types';
+import { money, mxToday } from '@/lib/types';
 import { money0, monthDays, monthName } from '@/lib/finance';
 
 type Tab = 'cobros' | 'gastos' | 'rentas';
@@ -35,6 +36,7 @@ function Movimientos() {
   // --- cobro ---
   const [sale, setSale] = useState({ date: today, name: params.get('name') ?? '', service: params.get('service') ?? '', extras: '',
     amount: params.get('amount') ?? '', method: 'Efectivo', source: 'Instagram' });
+  const [paid, setPaid] = useState('');
   const [appt, setAppt] = useState(params.get('appt'));
   // --- gasto ---
   const [exp, setExp] = useState({ date: today, kind: 'Insumo', concept: '', amount: '', url: '' });
@@ -52,7 +54,7 @@ function Movimientos() {
   const fail = (m: string) => notify(m, 'err');
   // Los errores del formulario se muestran dentro de la hoja abierta
   const saved = (m: string) => { setAdding(false); setErr(null); ok(m); };
-  const close = () => { setAdding(false); setErr(null); setAppt(null); };
+  const close = () => { setAdding(false); setErr(null); setAppt(null); setPaid(''); };
   const switchTab = (t: Tab) => { setTab(t); router.replace(`/admin/finanzas/movimientos?tab=${t}`); };
 
   const saveSale = async (e: React.FormEvent) => {
@@ -62,8 +64,9 @@ function Movimientos() {
       p_extras: sale.extras || null, p_client_name: sale.name, p_date: sale.date, p_appointment: appt,
     });
     if (error) return setErr(error.message);
-    setSale({ ...sale, name: '', amount: '', extras: '', service: '' }); setAppt(null);
-    saved('Cobro registrado.');
+    const change = sale.method === 'Efectivo' ? cashChange(Number(sale.amount), paid) : null;
+    setSale({ ...sale, name: '', amount: '', extras: '', service: '' }); setAppt(null); setPaid('');
+    saved(change && change > 0 ? `Cobro registrado. Feria: ${money(change)}.` : 'Cobro registrado.');
   };
   const delSale = async (id: string) => {
     if (!await ask({ title: '¿Borrar este cobro?', text: 'Se quita de tus ventas del mes.', ok: 'Borrar cobro', danger: true })) return;
@@ -190,7 +193,8 @@ function Movimientos() {
               </select>
             </Field>
             <Field label="Adicionales (opcional)"><input maxLength={200} placeholder="Retiro, diseño, cristalería…" value={sale.extras} onChange={(e) => setSale({ ...sale, extras: e.target.value })} /></Field>
-            <Chips label="Pagó con" options={METHODS} value={sale.method} onChange={(v) => setSale({ ...sale, method: v })} />
+            <Chips label="Método de pago" options={METHODS} value={sale.method} onChange={(v) => setSale({ ...sale, method: v })} />
+            {sale.method === 'Efectivo' && <CashChange due={Number(sale.amount)} paid={paid} onPaid={setPaid} />}
             <Chips label="¿Cómo nos conoció?" options={SOURCES} value={sale.source} onChange={(v) => setSale({ ...sale, source: v })} />
             <Field label="Fecha"><input type="date" max={today} value={sale.date} onChange={(e) => setSale({ ...sale, date: e.target.value })} /></Field>
             {err && <div className="msg err" role="alert">{err}</div>}

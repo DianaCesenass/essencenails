@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { useProfile } from '@/components/useProfile';
@@ -11,15 +11,17 @@ import { ClientSearch, type ClientHit } from '@/components/ClientSearch';
 import { Icon } from '@/components/Icon';
 import { Empty, Field, Group, Initials, Item, PageHead, PageSkeleton, Seg, Sheet, Skeleton, ask, notify } from '@/components/ui';
 import {
-  STATUS_LABEL, addDays, dayChip, fmtDay, fmtDur, fmtTime, money, mxToday, waLink,
-  type Service, type Slot, type Staff,
+  STATUS_LABEL, addDays, dayChip, fmtDay, fmtDur, fmtTime, money, mxToday,
+  type Service, type Slot, type Staff, type Summary,
 } from '@/lib/types';
-import { APPT_SELECT, apptName, apptPhone, chargeHref, dayStart, mxDate, type ApptRow } from '@/lib/appointments';
+import { BlockSheet, unblock, type Off } from '@/components/BlockSheet';
+import { useRefresh } from '@/components/useRefresh';
+import { APPT_SELECT, apptName, apptPhone, apptWa, chargeHref, dayStart, depositReady, mxDate, type ApptRow, type Deposit } from '@/lib/appointments';
 
 const isYmd = (v: string | null): v is string => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v));
 /** Lunes de la semana de una fecha */
 const monday = (ymd: string) => addDays(ymd, -((new Date(ymd + 'T12:00:00Z').getUTCDay() + 6) % 7));
-const LIVE = ['confirmed', 'pending_deposit', 'completed'];
+const LIVE = ['requested', 'confirmed', 'pending_deposit', 'completed'];
 
 function Agenda() {
   const { profile, loading } = useProfile({ adminOnly: true });
@@ -32,22 +34,38 @@ function Agenda() {
   const [err, setErr] = useState<string | null>(null);
   const [creating, setCreating] = useState(!!params.get('nueva'));
   const [picked, setPicked] = useState<ApptRow | null>(null);
+  const [fresh, setFresh] = useState(false);   // acaba de cambiar de estado: lo siguiente es avisarle
+  const [off, setOff] = useState<Off[]>([]);
+  const [blocking, setBlocking] = useState(false);
+  const [deposit, setDeposit] = useState<Deposit | null>(null);
   const [seq, setSeq] = useState(0);
+  const cita = useRef(params.get('cita'));
   const week = monday(date);
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(week, i)), [week]);
   const reload = () => setSeq((n) => n + 1);
+  useRefresh(reload, !!profile && !creating);
 
   useEffect(() => {
     if (!profile) return;
     supabase().from('staff').select('id, name').eq('active', true).order('sort').then(({ data }) => setStaff((data as Staff[]) ?? []));
     supabase().from('services').select('*').eq('active', true).then(({ data }) => setServices((data as Service[]) ?? []));
+    supabase().from('settings').select('deposit_amount, deposit_info, deposit_hold_hours').single().then(({ data }) => setDeposit(data as Deposit));
   }, [profile]);
   useEffect(() => {
     if (!profile) return;
     let live = true;
     supabase().from('appointments').select(APPT_SELECT)
       .gte('starts_at', dayStart(week)).lt('starts_at', dayStart(addDays(week, 7))).order('starts_at')
-      .then(({ data, error }) => { if (live) { setErr(error?.message ?? null); setRows((data as ApptRow[]) ?? []); } });
+      .then(({ data, error }) => {
+        if (!live) return;
+        const list = (data as ApptRow[]) ?? [];
+        setErr(error?.message ?? null); setRows(list);
+        // Viene de "Citas por aceptar": abre esa cita una sola vez
+        const hit = cita.current && list.find((r) => r.id === cita.current);
+        if (hit) { setPicked(hit); cita.current = null; }
+      });
+    supabase().from('time_off').select('*').lt('starts_at', dayStart(addDays(week, 7))).gt('ends_at', dayStart(week)).order('starts_at')
+      .then(({ data }) => { if (live) setOff((data as Off[]) ?? []); });
     return () => { live = false; };
   }, [profile, week, seq]);
 
@@ -63,14 +81,17 @@ function Agenda() {
   const active = list.filter((r) => LIVE.includes(r.status));
   const total = active.reduce((a, r) => a + Number(r.est_price), 0);
   const staffName = Object.fromEntries(staff.map((s) => [s.id, s.name]));
+  const dayOff = off.filter((o) => mxDate(o.starts_at) <= date && mxDate(o.ends_at) >= date);
   const go = (d: string) => { if (monday(d) !== week) setRows(null); setDate(d); };
 
   const setStatus = async (r: ApptRow, status: string, q?: Parameters<typeof ask>[0]) => {
     if (q && !await ask(q)) return;
     const { error } = await supabase().rpc('set_appointment_status', { p_id: r.id, p_status: status });
     if (error) return notify(error.message, 'err');
-    setPicked(null); reload();
-    notify(status === 'confirmed' ? 'Anticipo recibido. Cita confirmada.' : status === 'no_show' ? 'Marcada como no asistió.' : 'Cita cancelada.');
+    reload();
+    // La hoja se queda abierta con el mensaje de WhatsApp listo
+    if (status !== 'no_show' && apptPhone(r)) { setPicked({ ...r, status: status as ApptRow['status'] }); setFresh(true); } else setPicked(null);
+    notify(status === 'confirmed' ? 'Cita confirmada.' : status === 'pending_deposit' ? 'Cita aceptada. Falta su anticipo.' : status === 'no_show' ? 'Marcada como no asistió.' : r.status === 'requested' ? 'Solicitud rechazada.' : 'Cita cancelada.');
   };
 
   return (
@@ -103,7 +124,7 @@ function Agenda() {
           <ul className="rows">
             {list.map((r) => (
               <li key={r.id}>
-                <button type="button" className={`item${r.status === 'cancelled' || r.status === 'no_show' ? ' off' : ''}`} style={{ alignItems: 'flex-start' }} onClick={() => setPicked(r)}>
+                <button type="button" className={`item${r.status === 'cancelled' || r.status === 'no_show' ? ' off' : ''}`} style={{ alignItems: 'flex-start' }} onClick={() => { setFresh(false); setPicked(r); }}>
                   <span className="appt grow">
                     <span className="hr">{fmtTime(r.starts_at)}<small>{fmtTime(r.ends_at)}</small></span>
                     <span>
@@ -120,23 +141,46 @@ function Agenda() {
           </ul>
         )}
       </Group>
+      <Group title="Horarios bloqueados" flush={!!dayOff.length} note={dayOff.length ? 'Nadie puede agendar en estas horas.' : undefined}
+             action={<button type="button" className="btn line sm" aria-label="Bloquear horario" onClick={() => setBlocking(true)}>Bloquear</button>}>
+        {dayOff.length === 0 ? <p className="muted">Ninguno este día. Tus clientas solo ven las horas libres.</p> : (
+          <ul className="rows">
+            {dayOff.map((o) => (
+              <li key={o.id}><Item title={o.reason || 'Bloqueado'} sub={`${mxDate(o.starts_at) < date ? 'Desde antes' : fmtTime(o.starts_at)} a ${mxDate(o.ends_at) > date ? 'el día siguiente' : fmtTime(o.ends_at)}`}
+                end={<button type="button" className="icon-btn bare" aria-label="Quitar bloqueo" onClick={async () => { if (await unblock(o.id)) reload(); }}><Icon name="close" /></button>} /></li>
+            ))}
+          </ul>
+        )}
+      </Group>
       <label className="field"><span className="l">Ir a otra fecha</span>
         <input type="date" value={date} onChange={(e) => isYmd(e.target.value) && go(e.target.value)} /></label>
 
-      {picked && <ApptSheet r={picked} staff={staff.length > 1 ? staffName[picked.staff_id] : undefined} onClose={() => setPicked(null)} setStatus={setStatus} />}
+      {picked && <ApptSheet r={picked} staff={staff.length > 1 ? staffName[picked.staff_id] : undefined} deposit={deposit} fresh={fresh} onClose={() => setPicked(null)} setStatus={setStatus} />}
+      {blocking && <BlockSheet date={date} staff={staff} onClose={() => setBlocking(false)} onDone={() => { setBlocking(false); reload(); }} />}
       <AdminTabs />
     </main>
   );
 }
 
-function ApptSheet({ r, staff, onClose, setStatus }: {
-  r: ApptRow; staff?: string; onClose: () => void;
+function ApptSheet({ r, staff, deposit, fresh, onClose, setStatus }: {
+  r: ApptRow; staff?: string; deposit: Deposit | null; fresh: boolean; onClose: () => void;
   setStatus: (r: ApptRow, s: string, q?: Parameters<typeof ask>[0]) => void;
 }) {
   const phone = apptPhone(r);
+  const asked = r.status === 'requested';
   const open = r.status === 'confirmed' || r.status === 'pending_deposit';
   const started = new Date(r.starts_at).getTime() <= Date.now();
-  const wa = phone && waLink(phone, `Hola ${apptName(r).split(' ')[0]}, te escribimos de Essence sobre tu cita del ${fmtDay(r.starts_at)} a las ${fmtTime(r.starts_at)}.`);
+  const wa = apptWa(r, deposit);
+  // Clienta nueva o con una inasistencia: lo normal es pedirle anticipo
+  const [needs, setNeeds] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!asked) return;
+    supabase().rpc('client_summary', { p_client: r.client_id }).then(({ data }) => setNeeds(!!(data as Summary | null)?.needs_deposit));
+  }, [asked, r.client_id]);
+  const noData = r.status === 'pending_deposit' && deposit && !depositReady(deposit);
+  const waText = { confirmed: 'Enviar confirmación por WhatsApp', pending_deposit: 'Pedir anticipo por WhatsApp', cancelled: 'Avisarle por WhatsApp' }[r.status as string] ?? 'Escribir por WhatsApp';
+  const waBtn = wa && <a className={`btn${fresh ? '' : ' line'}`} href={wa} target="_blank" rel="noopener noreferrer"><Icon name="chat" />{waText}</a>;
+
   return (
     <Sheet title={apptName(r)} onClose={onClose}>
       <div className="stack tight">
@@ -146,17 +190,32 @@ function ApptSheet({ r, staff, onClose, setStatus }: {
         <p className="muted">Aprox. {money(r.est_price)}{staff ? ` · Con ${staff}` : ''}{phone ? ` · ${phone}` : ''}</p>
         {r.notes && <div className="msg">Nota: {r.notes}</div>}
       </div>
-      <div className="stack tight">
-        {r.status === 'pending_deposit' && <button type="button" className="btn" onClick={() => setStatus(r, 'confirmed')}>Anticipo recibido</button>}
-        {r.status === 'confirmed' && <Link className="btn" href={chargeHref(r)}>Cobrar esta cita</Link>}
-        {wa && <a className="btn line" href={wa} target="_blank" rel="noopener noreferrer"><Icon name="chat" />Escribir por WhatsApp</a>}
-        {open && started && (
-          <button type="button" className="btn line" onClick={() => setStatus(r, 'no_show', { title: '¿No asistió?', text: 'Su próxima cita pedirá anticipo.', ok: 'Marcar que no asistió' })}>No asistió</button>
-        )}
-        {open && (
-          <button type="button" className="btn danger" onClick={() => setStatus(r, 'cancelled', { title: '¿Cancelar esta cita?', text: 'El horario quedará libre.', ok: 'Sí, cancelar cita', danger: true })}>Cancelar cita</button>
-        )}
-      </div>
+      {fresh && wa && <p className="muted">El mensaje ya está escrito. Se abre WhatsApp y tú presionas enviar.</p>}
+      {noData && <div className="msg warn">Faltan tus datos para recibir el anticipo, así que el mensaje va sin ellos. <Link href="/admin/ajustes?ver=anticipos">Ponlos en Ajustes</Link></div>}
+      {asked ? (needs === null ? <Skeleton heights={[48, 48]} /> : (
+        <div className="stack tight">
+          {needs && deposit && Number(deposit.deposit_amount) > 0 ? (
+            <>
+              <button type="button" className="btn" onClick={() => setStatus(r, 'pending_deposit')}>Aceptar y pedir anticipo de {money(deposit.deposit_amount)}</button>
+              <button type="button" className="btn line" onClick={() => setStatus(r, 'confirmed')}>Aceptar sin anticipo</button>
+            </>
+          ) : <button type="button" className="btn" onClick={() => setStatus(r, 'confirmed')}>Aceptar cita</button>}
+          <button type="button" className="btn danger" onClick={() => setStatus(r, 'cancelled', { title: '¿Rechazar esta solicitud?', text: 'El horario quedará libre para otra clienta.', ok: 'Sí, rechazar', danger: true })}>Rechazar</button>
+        </div>
+      )) : (
+        <div className="stack tight">
+          {fresh && waBtn}
+          {r.status === 'pending_deposit' && <button type="button" className={`btn${fresh ? ' line' : ''}`} onClick={() => setStatus(r, 'confirmed')}>Anticipo recibido</button>}
+          {r.status === 'confirmed' && <Link className={`btn${fresh ? ' line' : ''}`} href={chargeHref(r)}>Cobrar esta cita</Link>}
+          {!fresh && waBtn}
+          {open && started && (
+            <button type="button" className="btn line" onClick={() => setStatus(r, 'no_show', { title: '¿No asistió?', text: 'Su próxima cita pedirá anticipo.', ok: 'Marcar que no asistió' })}>No asistió</button>
+          )}
+          {open && !fresh && (
+            <button type="button" className="btn danger" onClick={() => setStatus(r, 'cancelled', { title: '¿Cancelar esta cita?', text: 'El horario quedará libre.', ok: 'Sí, cancelar cita', danger: true })}>Cancelar cita</button>
+          )}
+        </div>
+      )}
     </Sheet>
   );
 }

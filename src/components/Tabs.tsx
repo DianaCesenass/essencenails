@@ -1,10 +1,11 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
 import { Icon } from './Icon';
-import { Sheet } from './ui';
+import { supabase } from '@/lib/supabase';
+import { Empty, Sheet } from './ui';
 
 type T = { href: string; ico: string; label: string; also?: string[] };
 const CLIENT: T[] = [
@@ -35,12 +36,47 @@ function Bar({ items, main, foot }: { items: T[]; main: React.ReactNode; foot?: 
   );
 }
 
+/**
+ * Código de un solo uso: cambia en cuanto el salón lo escanea.
+ * Al abrir se pide el vigente y luego se revisa cada 3 s para avisar que ya se leyó.
+ */
 export function QrSheet({ token, onClose }: { token: string; onClose: () => void }) {
+  const [code, setCode] = useState<string | null>(null);
+  const [next, setNext] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    let shown: string | null = null;
+    const check = async () => {
+      if (document.visibilityState !== 'visible') return;
+      const sb = supabase();
+      const { data: { session } } = await sb.auth.getSession();
+      const { data } = session ? await sb.from('profiles').select('qr_token').eq('id', session.user.id).single() : { data: null };
+      if (!live) return;
+      const now: string = data?.qr_token ?? shown ?? token;
+      if (!shown) { shown = now; setCode(now); } else if (now !== shown) { shown = now; setNext(now); }
+    };
+    check();
+    const t = setInterval(check, 3000);
+    return () => { live = false; clearInterval(t); };
+  }, [token]);
+
+  if (next) {
+    return (
+      <Sheet title="Código leído" onClose={onClose}>
+        <Empty icon="check" title="Listo, ya te tenemos">Cuando registremos tu cobro verás tu cashback en tu saldo.</Empty>
+        <div className="stack tight">
+          <button type="button" className="btn" onClick={onClose}>Entendido</button>
+          <button type="button" className="btn line" onClick={() => { setCode(next); setNext(null); }}>Mostrar un código nuevo</button>
+        </div>
+      </Sheet>
+    );
+  }
   return (
     <Sheet title="Tu código" onClose={onClose}>
       <div className="qr">
-        <div><QRCodeSVG value={`essence:${token}`} size={250} level="M" fgColor="#2B0714" title="Código QR de tu tarjeta" /></div>
-        <p className="muted" style={{ fontSize: 15, maxWidth: 280 }}>Muéstralo al pagar para sumar tu visita y tu cashback.</p>
+        <div>{code ? <QRCodeSVG value={`essence:${code}`} size={250} level="M" fgColor="#2B0714" title="Código QR de tu tarjeta" /> : <div className="sk" style={{ width: 250, height: 250 }} />}</div>
+        <p className="muted" style={{ fontSize: 15, maxWidth: 280 }}>Muéstralo al pagar para sumar tu visita y tu cashback. Se usa una sola vez, así que las capturas no sirven.</p>
       </div>
     </Sheet>
   );

@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { useRefresh } from './useRefresh';
 import { monthDays, shiftMonth, type Expense, type FinanceSettings, type FixedCost, type Rental, type Sale } from '@/lib/finance';
 
 export type FinanceData = {
@@ -39,5 +40,6 @@ export function useFinance(ym: string, enabled: boolean) {
   }, [ym]);
 
   useEffect(() => { if (enabled) load(); }, [enabled, load]);
+  useRefresh(load, enabled);
   return { data, error, reload: load };
 }

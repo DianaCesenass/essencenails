@@ -1,10 +1,10 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useProfile } from '@/components/useProfile';
 import { useFinance } from '@/components/useFinance';
+import { useRefresh } from '@/components/useRefresh';
 import { AdminTabs } from '@/components/Tabs';
 import { GoalTrack, Verdict } from '@/components/Goals';
 import { Icon } from '@/components/Icon';
@@ -17,29 +17,26 @@ type Bday = { client_id: string; full_name: string; days_left: number; gift: str
 
 export default function Hoy() {
   const { profile, loading } = useProfile({ adminOnly: true });
-  const router = useRouter();
   const today = mxToday();
   const [rows, setRows] = useState<ApptRow[] | null>(null);
+  const [requests, setRequests] = useState<ApptRow[]>([]);
   const [pending, setPending] = useState<ApptRow[]>([]);
   const [bdays, setBdays] = useState<Bday[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const { data } = useFinance(today.slice(0, 7), !!profile);
 
-  // Enlaces guardados de la versión anterior: /admin?qr=…
-  useEffect(() => {
-    const qr = new URLSearchParams(window.location.search).get('qr');
-    if (qr) router.replace(`/admin/cobrar?qr=${encodeURIComponent(qr)}`);
-  }, [router]);
-
-  useEffect(() => {
-    if (!profile) return;
+  const load = useCallback(() => {
     const sb = supabase();
     sb.from('appointments').select(APPT_SELECT).gte('starts_at', dayStart(today)).lt('starts_at', dayStart(addDays(today, 1))).order('starts_at')
       .then(({ data, error }) => { if (error) setErr(error.message); setRows((data as ApptRow[]) ?? []); });
+    sb.from('appointments').select(APPT_SELECT).eq('status', 'requested').gte('starts_at', new Date().toISOString()).order('starts_at')
+      .then(({ data }) => setRequests((data as ApptRow[]) ?? []));
     sb.from('appointments').select(APPT_SELECT).eq('status', 'pending_deposit').gte('starts_at', new Date().toISOString()).order('starts_at').limit(5)
       .then(({ data }) => setPending((data as ApptRow[]) ?? []));
     sb.rpc('upcoming_birthdays', { p_days: 7 }).then(({ data }) => setBdays((data as Bday[]) ?? []));
-  }, [profile, today]);
+  }, [today]);
+  useEffect(() => { if (profile) load(); }, [profile, load]);
+  useRefresh(load, !!profile);
 
   const m = useMemo(() => data && buildMonth(today.slice(0, 7), today, data.settings, data.fixed, data.rentals, data.sales), [data, today]);
 
@@ -47,7 +44,7 @@ export default function Hoy() {
 
   const open = (rows ?? []).filter((r) => r.status === 'confirmed' || r.status === 'pending_deposit');
   const next = open.find((r) => new Date(r.ends_at).getTime() > Date.now()) ?? open[0];
-  const rest = (rows ?? []).filter((r) => r !== next && r.status !== 'cancelled');
+  const rest = (rows ?? []).filter((r) => r !== next && r.status !== 'cancelled' && r.status !== 'requested');
   const goal = m?.today;
   const light = goal && lightFor(goal.row.sales, goal.adjusted);
   const missing = goal ? goal.adjusted.keep - goal.row.sales : 0;
@@ -64,6 +61,17 @@ export default function Hoy() {
 
       <div className="cols">
         <div>
+          {requests.length > 0 && (
+            <Group title="Citas por aceptar" note="El horario ya está apartado mientras respondes." flush>
+              <ul className="rows">
+                {requests.map((r) => (
+                  <li key={r.id}><Item lead={<Lead icon="calendar" tone="ice" />} title={apptName(r)}
+                    sub={<>{fmtDay(r.starts_at)}, {fmtTime(r.starts_at)}<br />{r.services_label} · {money(r.est_price)}</>}
+                    href={`/admin/agenda?fecha=${mxDate(r.starts_at)}&cita=${r.id}`} /></li>
+                ))}
+              </ul>
+            </Group>
+          )}
           {!rows ? <Skeleton heights={[190, 120]} /> : (
             <>
               {next ? (

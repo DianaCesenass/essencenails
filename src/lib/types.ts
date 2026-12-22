@@ -59,7 +59,7 @@ export type Service = {
 export type Slot = { slot_start: string; slot_staff_id: string; slot_staff_name: string };
 export type Staff = { id: string; name: string };
 
-export type ApptStatus = 'pending_deposit' | 'confirmed' | 'completed' | 'cancelled' | 'no_show';
+export type ApptStatus = 'requested' | 'pending_deposit' | 'confirmed' | 'completed' | 'cancelled' | 'no_show';
 
 export type Appointment = {
   id: string;
@@ -77,6 +77,7 @@ export type Appointment = {
 };
 
 export const STATUS_LABEL: Record<ApptStatus, string> = {
+  requested: 'Por confirmar',
   pending_deposit: 'Anticipo pendiente',
   confirmed: 'Confirmada',
   completed: 'Atendida',

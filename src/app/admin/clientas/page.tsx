@@ -8,7 +8,7 @@ import { Icon } from '@/components/Icon';
 import { CLIENT_TABS, Empty, Initials, Item, PageHead, PageSkeleton, SegLinks, Sheet, Skeleton, ask, notify } from '@/components/ui';
 import { waLink } from '@/lib/types';
 
-type Row = { id: string; full_name: string; phone: string | null; birthday: string; qr_token: string; created_at: string };
+type Row = { id: string; full_name: string; phone: string | null; birthday: string; created_at: string };
 
 export default function Clientas() {
   const { profile, loading } = useProfile({ adminOnly: true });
@@ -32,7 +32,7 @@ export default function Clientas() {
     if (!profile) return;
     const t = setTimeout(async () => {
       let query = supabase().from('profiles')
-        .select('id, full_name, phone, birthday, qr_token, created_at', { count: 'exact' })
+        .select('id, full_name, phone, birthday, created_at', { count: 'exact' })
         .eq('role', 'client').order('full_name').limit(50);
       const term = q.trim().replace(/[%,()]/g, '');
       if (term) query = query.or(`full_name.ilike.%${term}%,phone.ilike.%${term}%`);
@@ -68,7 +68,7 @@ export default function Clientas() {
         <Sheet title={picked.full_name} onClose={() => setPicked(null)}>
           <p className="muted" style={{ fontSize: 15 }}>{picked.phone ?? 'Sin celular'} · Cumple el {bday(picked)}</p>
           <div className="stack tight">
-            <Link className="btn" href={`/admin/cobrar?qr=${picked.qr_token}`}>Atender y cobrar</Link>
+            <Link className="btn" href={`/admin/cobrar?clienta=${picked.id}`}>Atender y cobrar</Link>
             {picked.phone && <a className="btn line" href={waLink(picked.phone, `Hola ${picked.full_name.split(' ')[0]}, te escribimos de Essence.`)} target="_blank" rel="noopener noreferrer"><Icon name="chat" />Escribir por WhatsApp</a>}
             <button type="button" className="btn line" onClick={() => resetPassword(picked)}><Icon name="key" />Crear contraseña temporal</button>
           </div>

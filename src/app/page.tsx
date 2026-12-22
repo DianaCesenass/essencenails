@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { LevelsPreview } from '@/components/LevelsPreview';
+import { Item, Lead } from '@/components/ui';
 
 export default function Home() {
   const router = useRouter();
@@ -12,27 +13,26 @@ export default function Home() {
   }, [router]);
 
   return (
-    <main className="wrap" style={{ paddingTop: 56, paddingBottom: 40 }}>
-      <div className="center">
-        <div className="brand">ESSENCE</div>
-        <p className="muted" style={{ marginTop: 6 }}>nail studio</p>
+    <main className="auth land">
+      <div className="brand">
+        <img src="/brand/logo-essence.png" width={765} height={310} alt="Essence Beauty Studio" />
+        <h1>Tus uñas te regresan dinero</h1>
+        <p>Cashback en cada visita y tu próxima cita desde el celular.</p>
+        <div className="acts">
+          <Link className="btn soft" href="/registro">Crear mi cuenta</Link>
+          <Link className="btn line" href="/login">Ya tengo cuenta</Link>
+        </div>
       </div>
-
-      <h1 className="center" style={{ fontSize: 40, margin: '40px 0 12px' }}>Tus uñas te regresan dinero</h1>
-      <p className="center muted" style={{ fontSize: 16, maxWidth: 320, margin: '0 auto' }}>
-        Cashback en cada visita, un regalo en tu cumpleaños y agenda en dos toques.
-      </p>
-
-      <div className="card" style={{ marginTop: 32 }}>
+      <div className="panel">
+        <h2 style={{ marginBottom: 4 }}>Tu nivel sube con tus visitas</h2>
+        <p className="muted" style={{ marginBottom: 20 }}>Cada nivel te regresa más de lo que pagas.</p>
         <LevelsPreview />
-        <p className="muted center" style={{ margin: '8px 0 0' }}>Tu esmalte cambia mientras más nos visitas.</p>
+        <ul className="rows" style={{ marginTop: 24 }}>
+          <li><Item className="plain" lead={<Lead icon="wallet" />} title="$20 de bienvenida" sub="Los recibes en tu primera visita." /></li>
+          <li><Item className="plain" lead={<Lead icon="gift" />} title="Regalo de cumpleaños" sub="Saldo en tu monedero ese día." /></li>
+          <li><Item className="plain" lead={<Lead icon="calendar" tone="ice" />} title="Citas desde la app" sub="Elige servicio, día y hora." /></li>
+        </ul>
       </div>
-
-      <div className="stack" style={{ marginTop: 24 }}>
-        <Link className="btn rose" href="/registro">Crear mi cuenta</Link>
-        <Link className="btn ghost" href="/login">Ya tengo cuenta</Link>
-      </div>
-      <p className="muted center" style={{ marginTop: 16 }}>Recibe $50 de bienvenida en tu primera visita.</p>
     </main>
   );
 }

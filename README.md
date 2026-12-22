@@ -15,8 +15,8 @@ Stack: Next.js 15 (exportación estática) + TypeScript + Supabase (Postgres, Au
 - En su cumpleaños recibe su regalo en el monedero automáticamente y una felicitación push.
 
 **Admin (`/admin`)**
-- Escanear QR → cobrar, sumar visita (cierra la cita del día), canjear saldo, usar el nail art del mes, entregar el aceite de cumpleaños y guardar notas de la clienta (forma, largo, tonos).
-- **Agenda** (`/admin/agenda`): día por día, con estado de cada cita, "Anticipo recibido", "No asistió", cancelar, WhatsApp y "Nueva cita" para clientas registradas o sin cuenta.
+- **Cobrar**: escanear QR (de un solo uso) → cobrar con el precio de su cita (editable), sumar visita, usar saldo, calcular la feria, usar el nail art del mes, entregar el aceite de cumpleaños y guardar notas de la clienta (forma, largo, tonos).
+- **Agenda** (`/admin/agenda`): día por día, con estado de cada cita, "Anticipo recibido", "No asistió", aceptar o rechazar solicitudes, confirmar por WhatsApp, bloquear horarios, cancelar y "Nueva cita" para clientas registradas o sin cuenta.
 - **Ajustes** (`/admin/ajustes`): precios y tiempos de servicios, bloquear días u horarios, reglas de anticipo, cancelación, limpieza entre citas y retoque.
 - Cumpleaños próximos con su regalo y botón de WhatsApp.
 - Resumen push a las 8:00 a.m.: citas del día, anticipos pendientes y cumpleaños.
@@ -29,18 +29,18 @@ Stack: Next.js 15 (exportación estática) + TypeScript + Supabase (Postgres, Au
 - **Calendario** con el color de cada día y lo que necesitas en los días por venir.
 - **Cómo va el dinero**: cobros, rentas, saldo canjeado por clientas, insumos, fijos, fondo y lo que te queda.
 - **Compras reales contra lo apartado**: te avisa si tus insumos reales no son el 20%.
-- **Movimientos**: registrar cobros (los de clientas con app se hacen desde Escanear y suman cashback), gastos (con botón para cargar los fijos del mes) y rentas de estación.
+- **Movimientos**: registrar cobros (los de clientas con app se hacen desde Cobrar y suman cashback), gastos (con botón para cargar los fijos del mes) y rentas de estación.
 - **Ajustes de finanzas**: gastos fijos, metas de utilidad, % de insumos y fondo, ticket objetivo y citas posibles por día.
 
 ## Reglas del programa
 
 | Nivel | Visitas en 12 meses | Cashback | Cumpleaños | Nail art sencillo | Agenda con |
 |---|---|---|---|---|---|
-| Arena | 0 | 3% | $20 en monedero | — | 14 días |
-| Cereza | 4 | 4% | $40 en monedero | 1 gratis al mes | 21 días |
-| Ébano | 10 | 5% | $40 + aceite de cutícula | Gratis en cada visita | 45 días |
+| Clásica | 0 | 1% | $20 en monedero | — | 14 días |
+| Glam | 4 | 2% | $40 en monedero | 1 gratis al mes | 21 días |
+| Icónica | 10 | 3% | $40 + aceite de cutícula | Gratis en cada visita | 45 días |
 
-- Bono de bienvenida: $50 en la primera visita registrada.
+- Bono de bienvenida: $20 en la primera visita registrada.
 - Canje máximo: 50% del ticket. Tope por ticket: $5,000.
 - Todo se edita en las tablas `levels` y `settings` (o en Admin → Ajustes).
 
@@ -51,7 +51,7 @@ Stack: Next.js 15 (exportación estática) + TypeScript + Supabase (Postgres, Au
 - **Sin empalmes**: una restricción de la base de datos impide dos citas a la vez de la misma manicurista, aunque dos clientas reserven en el mismo segundo.
 - **Varias manicuristas**: la clienta elige o deja "con quien esté libre" y se asigna a la menos cargada del día.
 - **Comida y descansos**: horario por bloques (10–14 y 15–19 de inicio).
-- **Prioridad por nivel**: Ébano ve la agenda 45 días adelante, Arena 14.
+- **Prioridad por nivel**: Icónica ve la agenda 45 días adelante, Clásica 14.
 - **Anticipo inteligente**: solo a clientas nuevas o con inasistencia; las frecuentes confirman directo.
 - **Límite**: máximo 2 citas próximas por clienta (evita que aparten de más).
 

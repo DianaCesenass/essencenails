@@ -91,9 +91,9 @@ PWA de lealtad, agenda y finanzas para **Essence**, salón de uñas de Diana en 
 |---|---|
 | Código | GitHub `DianaCesenass/essencenails` (privado), rama `main` |
 | Web | Cloudflare Workers, worker **`app`** (static assets de `./out`). Builds desde GitHub: build `npm run build`, deploy `npx wrangler deploy` |
-| URL actual | `app.diana-crivera9.workers.dev`. Plan: cambiar el subdominio de la cuenta a `essencenails` para que quede `app.essencenails.workers.dev` |
+| URL actual | `app.essencenails.workers.dev` |
 | Base de datos | Supabase, proyecto **essence**, ref `zkpyenohwwzvbeqaajih`, región us-east-1, plan gratis |
-| Notificaciones | Edge Function `notifications` (Deno, `npm:web-push`), `verify_jwt=false`, se autentica con el header `x-cron-secret` |
+| Notificaciones | Edge Function `notifications` (Deno, `npm:web-push`), `verify_jwt=false`. Las tareas programadas entran con `x-cron-secret`; la app entra con la sesión (`event: cita` o `prueba`, ver `notifyAppt` en `src/lib/push.ts`) |
 | Tareas programadas | pg_cron: `essence-regalo-cumple` (06:05 UTC), `essence-liberar-anticipos` (cada 30 min), `essence-avisos-manana` (14:00 UTC) y `essence-avisos-tarde` (00:00 UTC) |
 
 Las llaves públicas (URL de Supabase, publishable key, VAPID pública y WhatsApp) están como valores por defecto en `next.config.mjs`. No son secretas.
@@ -105,7 +105,11 @@ Las llaves públicas (URL de Supabase, publishable key, VAPID pública y WhatsAp
   - Toda ruta dinámica necesita `force-static` o ser solo del lado del cliente.
 - `@supabase/supabase-js` en el cliente. La seguridad depende de **RLS + RPCs `SECURITY DEFINER`** con `is_admin()`.
 - PWA: `src/app/manifest.ts` (`start_url: /app`), `public/sw.js`, `public/_headers` (cabeceras de seguridad, `no-cache` para sw.js).
-- Tipografías: Bodoni Moda (títulos) + Instrument Sans (texto). Sistema de diseño en `src/app/globals.css`: paleta porcelana, ciruela y berry; tarjeta tipo esmalte; swatches con forma de uña. Mantener el estilo elegante y sencillo.
+- Tipografías: Bodoni Moda (títulos de pantalla y cantidades) + Instrument Sans (todo lo demás).
+- **Sistema de diseño** en `src/app/globals.css` (reglas al inicio del archivo) y `src/components/ui.tsx`. Antes de crear algo nuevo, usa esos componentes: `PageHead`, `Group`, `Item`, `Field`, `Num`, `Chips`, `Seg`, `Sheet`, `Empty`, `Skeleton`, `ask()` (en lugar de `confirm`) y `notify()`.
+  - Paleta fija de la marca: ciruela `#2B0714` (marca y acción principal), rosa hielo `#F5C6DA` (dinero y beneficios) y azul hielo `#B9D6F2` (citas).
+  - Una sola acción principal por pantalla. Lo relacionado va en un mismo `Group`. Crear y editar se hace en una hoja (`Sheet`), no en formularios sueltos dentro de la lista.
+  - En celular la navegación va abajo; desde 960 px pasa a una barra lateral. Mantener el estilo elegante y sencillo.
 
 ### Estructura
 
@@ -113,18 +117,20 @@ Las llaves públicas (URL de Supabase, publishable key, VAPID pública y WhatsAp
 src/app/            páginas
   page.tsx          portada (LevelsPreview)
   login, registro, restablecer (cambio obligatorio de contraseña temporal)
-  app/              clienta: inicio (tarjeta + QR), agendar, beneficios, perfil (push)
-  admin/            Escanear+cobrar, agenda, ajustes, clientas (reset de contraseña),
-                    cumpleanos, finanzas (+ movimientos, ajustes)
-src/components/     Tabs, ServicePicker, SlotPicker, Scanner, useProfile, useFinance…
+  app/              clienta: inicio (tarjeta + QR), agendar (citas), beneficios (niveles), perfil
+  admin/            Hoy (siguiente cita, venta del día, pendientes), cobrar (escáner y cobro),
+                    agenda, clientas (+ cumpleanos), finanzas (metas, movimientos, resultados,
+                    ajustes) y ajustes (?ver=servicios|horario|citas|anticipos)
+src/components/     ui.tsx (piezas base), Tabs (navegación), AuthShell, Goals (semáforo), ServicePicker,
+                    SlotPicker, ClientSearch, Scanner, PushRow, useProfile, useFinance…
 src/lib/            supabase.ts, finance.ts (lógica del semáforo), push.ts, types.ts
-supabase/migrations 0001–0005 (ver nota abajo)
+supabase/migrations 0001–0009 (ver nota abajo)
 supabase/functions/notifications/index.ts
 supabase/cron.sql   jobs HTTP (usa el marcador TU_CRON_SECRET; el real nunca va al repo)
 wrangler.jsonc      name "app" — debe coincidir con el nombre del worker en Cloudflare
 ```
 
-**Nota sobre las migraciones:** en la base real se aplicaron con estos nombres: `0001_init`, `0002a_agenda_tablas`, `0002b_agenda_funciones`, `0003_finanzas`, `0004_ajustes_y_tareas` y `0005_reset_por_admin`. El contenido equivale a los archivos del repo. Los cambios nuevos van en `0006_…sql` y se aplican con `apply_migration`. Nunca se edita una migración ya aplicada.
+**Nota sobre las migraciones:** en la base real se aplicaron con estos nombres: `0001_init`, `0002a_agenda_tablas`, `0002b_agenda_funciones`, `0003_finanzas`, `0004_ajustes_y_tareas`, `0005_reset_por_admin`, `0006_precios_y_cashback`, `0007_nombres_de_niveles`, `0008_citas_por_aceptar_y_qr_de_un_uso` y `0009_cobro_con_saldo`. El contenido equivale a los archivos del repo. Los cambios nuevos van en `0010_…sql` y se aplican con `apply_migration`. Nunca se edita una migración ya aplicada.
 
 ### Reglas del negocio
 
@@ -132,16 +138,18 @@ wrangler.jsonc      name "app" — debe coincidir con el nombre del worker en Cl
 
 | Nivel | Visitas | Cashback | Cumpleaños (monedero) | Nail art sencillo | Agenda con anticipación |
 |---|---|---|---|---|---|
-| Arena | 0 | 3 % | $20 | — | 14 días |
-| Cereza | 4 | 4 % | $40 | 1 gratis al mes | 21 días |
-| Ébano | 10 | 5 % | $40 + aceite de cutícula | en cada visita | 45 días |
+| Clásica | 0 | 1 % | $20 | — | 14 días |
+| Glam | 4 | 2 % | $40 | 1 gratis al mes | 21 días |
+| Icónica | 10 | 3 % | $40 + aceite de cutícula | en cada visita | 45 días |
 
 - Monedero: tabla `wallet_ledger`, **solo se agregan movimientos**, nunca se edita. Cumpleaños con fecha de nacimiento validada (mínimo 13 años). Se toma en cuenta el 29 de febrero.
 - **Agenda:** horario L–V 08:00–12:00 y sábado 10:30–19:00.
   - Colchón de 10 min, intervalos de 15 min, reservar con 2 h de anticipación como mínimo, cancelar con 24 h.
   - Anticipo de $100 que se aparta 12 h. Máximo 2 citas activas por clienta. Sugerir la siguiente cita a los 21 días.
   - Una restricción de exclusión (btree_gist) evita que se encimen las citas.
-- **Servicios:** 12 sembrados en `services` (Rubber $280, Soft gel $380, etc.). Los precios con "desde" son variables.
+  - **La admin acepta cada cita.** La clienta la solicita (`requested`, "Por confirmar") y el horario queda apartado. La admin la acepta (`confirmed`), la acepta pidiendo anticipo (`pending_deposit`) o la rechaza, y manda el aviso por WhatsApp con el mensaje ya escrito (`apptMessage` en `src/lib/appointments.ts`). Las 12 h del anticipo cuentan desde que se acepta. Una solicitud sin aceptar se libera al llegar su hora.
+  - Los horarios se bloquean desde Agenda o Ajustes (`time_off`, componente `BlockSheet`).
+- **Servicios:** 13 en `services` (Gel sencillo $150, Rubber $280, Soft gel $380, etc.). Los precios con "desde" son variables.
 - **Contraseñas:** no hay recuperación por correo. La admin usa `admin_reset_password` y obtiene una contraseña temporal `essence-XXXXXXXX`. La clienta debe cambiarla al entrar (`must_change_password`). La temporal solo se manda por WhatsApp al número registrado de la clienta.
 
 ### Finanzas / semáforo (`src/lib/finance.ts`, tablas `finance_settings`, `fixed_costs`, `sales`, `expenses`, `station_rentals`)
@@ -158,7 +166,9 @@ wrangler.jsonc      name "app" — debe coincidir con el nombre del worker en Cl
 
   Debajo del mínimo el semáforo es rojo.
 - Meta diaria proporcional a la capacidad de cada día `[0,2,2,2,2,2,4]` (domingo a sábado). La meta de hoy nunca baja de la meta diaria normal y sube si el mes va atrasado.
-- `checkout()` registra la venta y, si se escanea un QR, también la visita y el cashback.
+- **Cobro:** con cuenta se usa `checkout_client()`, que descuenta el saldo (máximo 50 % del total, `max_redeem_pct`), registra la venta, la visita y el cashback y cierra la cita, todo o nada. Sin cuenta se usa `checkout()`. El cashback y la venta se calculan sobre el total completo; el saldo usado se resta en Resultados.
+- El total sale del precio que eligió al agendar y la admin lo puede cambiar antes de registrar. En efectivo, `CashChange` calcula la feria (no se guarda).
+- **Código QR de un solo uso:** `scan_client_qr()` cambia `qr_token` al leerlo. Las pantallas de la admin usan el id de la clienta, nunca el código.
 
 ### Reglas de seguridad para cualquier cambio
 
@@ -170,7 +180,7 @@ wrangler.jsonc      name "app" — debe coincidir con el nombre del worker en Cl
 
 ### Pendientes
 
-1. Cambiar el subdominio de Cloudflare a `essencenails` y reinstalar la PWA desde la URL nueva. Hacerlo antes de compartirla con las clientas.
+1. Reinstalar la PWA desde la URL nueva (`app.essencenails.workers.dev`). Hacerlo antes de compartirla con las clientas.
 2. Poner la URL final en Supabase → Auth → URL Configuration → Site URL.
 3. Prueba completa con una clienta de prueba: registro, QR, cobro, cashback, cita y push.
 4. Opcional: dominio propio (por ejemplo, `essence.at11-11.com`).

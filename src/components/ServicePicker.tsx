@@ -1,4 +1,6 @@
 'use client';
+import { Icon } from './Icon';
+import { Group } from './ui';
 import { fmtDur, money, type Service } from '@/lib/types';
 
 type Props = {
@@ -12,7 +14,7 @@ type Props = {
 const GROUPS: { key: Service['category']; title: string; hint?: string }[] = [
   { key: 'manos', title: 'Manos' },
   { key: 'pies', title: 'Pies' },
-  { key: 'retiro', title: '¿Traes producto puesto?', hint: 'El retiro toma tiempo extra; así apartamos el tiempo justo.' },
+  { key: 'retiro', title: '¿Traes producto puesto?', hint: 'Quitarlo toma tiempo extra y lo apartamos en tu cita.' },
   { key: 'extra', title: 'Extras' },
 ];
 
@@ -31,44 +33,42 @@ export function ServicePicker({ services, selected, onChange, nailArtFree }: Pro
   };
   const noRetiro = !selected.some((id) => services.find((x) => x.id === id)?.category === 'retiro');
 
+  const clearRetiro = () => onChange(selected.filter((id) => services.find((x) => x.id === id)?.category !== 'retiro'));
+
   return (
     <div>
       {GROUPS.map((g) => {
         const items = services.filter((s) => s.category === g.key).sort((a, b) => a.sort - b.sort);
         if (!items.length) return null;
+        const radio = g.key === 'retiro';
         return (
-          <div key={g.key}>
-            <div className="section-title">{g.title}</div>
-            {g.hint && <p className="muted" style={{ margin: '-4px 0 8px' }}>{g.hint}</p>}
-            <div className="stack" style={{ gap: 8 }}>
-              {g.key === 'retiro' && (
-                <button type="button" className="svc" aria-pressed={noRetiro}
-                        onClick={() => onChange(selected.filter((id) => services.find((x) => x.id === id)?.category !== 'retiro'))}>
-                  <span className="check">{noRetiro ? '✓' : ''}</span>
-                  <span>Uña natural, sin producto</span>
+          <Group key={g.key} title={g.title} note={g.hint} flush>
+            <div className="rows" role={radio ? 'radiogroup' : 'group'} aria-label={g.title}>
+              {radio && (
+                <button type="button" className="svc" role="radio" aria-checked={noRetiro} onClick={clearRetiro}>
+                  <span className="tick"><Icon name="check" /></span>
+                  <span className="t">Uña natural, sin producto</span>
                 </button>
               )}
               {items.map((s) => {
-                const on = selected.includes(s.id);
                 const p = priceOf(s, nailArtFree);
+                const free = s.perk === 'nail_art' && nailArtFree;
                 return (
-                  <button type="button" key={s.id} className="svc" aria-pressed={on} onClick={() => toggle(s)}>
-                    <span className="check">{on ? '✓' : ''}</span>
+                  <button type="button" key={s.id} className="svc" role={radio ? 'radio' : 'checkbox'} aria-checked={selected.includes(s.id)} onClick={() => toggle(s)}>
+                    <span className="tick"><Icon name="check" /></span>
                     <span>
-                      <span style={{ display: 'block' }}>{s.name}</span>
-                      {s.description && <span className="muted" style={{ fontSize: 13 }}>{s.description}</span>}
+                      <span className="t">{s.name}</span>
+                      {s.description && <span className="muted">{s.description}</span>}
                     </span>
                     <span className="meta">
-                      {p === 0 && s.perk === 'nail_art' && nailArtFree
-                        ? <b style={{ color: 'var(--rose-deep)' }}>Gratis por tu nivel</b>
-                        : p === 0 ? 'Incluido' : `${s.price_from ? 'desde ' : ''}${money(p)}`}
-                      <br /><span className="muted" style={{ fontSize: 12 }}>{fmtDur(s.duration_min)}</span>
+                      {free ? <span className="pos">Gratis</span> : p === 0 ? 'Incluido' : `${s.price_from ? 'desde ' : ''}${money(p)}`}
+                      <small>{fmtDur(s.duration_min)}</small>
                     </span>
                   </button>
                 );
               })}
             </div>
-          </div>
+          </Group>
         );
       })}
     </div>

@@ -3,23 +3,28 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useProfile } from '@/components/useProfile';
-import { Tabs } from '@/components/Tabs';
+import { AdminTabs } from '@/components/Tabs';
+import { Icon } from '@/components/Icon';
+import { CLIENT_TABS, Empty, Initials, Item, PageHead, PageSkeleton, SegLinks, Sheet, Skeleton, ask, notify } from '@/components/ui';
+import { waLink } from '@/lib/types';
 
-type Row = { id: string; full_name: string; phone: string | null; birthday: string; qr_token: string; created_at: string };
+type Row = { id: string; full_name: string; phone: string | null; birthday: string; created_at: string };
 
 export default function Clientas() {
   const { profile, loading } = useProfile({ adminOnly: true });
   const [q, setQ] = useState('');
-  const [rows, setRows] = useState<Row[]>([]);
+  const [rows, setRows] = useState<Row[] | null>(null);
   const [count, setCount] = useState<number | null>(null);
   const [reset, setReset] = useState<{ name: string; phone: string | null; temp: string } | null>(null);
-  const [err, setErr] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [picked, setPicked] = useState<Row | null>(null);
 
   const resetPassword = async (r: Row) => {
-    if (!confirm(`¿Crear una contraseña temporal para ${r.full_name}? Su contraseña actual dejará de funcionar.`)) return;
-    setErr(null);
+    if (!await ask({ title: '¿Crear contraseña temporal?', text: `La contraseña actual de ${r.full_name} dejará de funcionar.`, ok: 'Crear contraseña' })) return;
     const { data, error } = await supabase().rpc('admin_reset_password', { p_client: r.id });
-    if (error) return setErr(error.message);
+    if (error) return notify(error.message, 'err');
+    setPicked(null);
+    setCopied(false);
     setReset({ name: r.full_name, phone: r.phone, temp: data as string });
   };
 
@@ -27,7 +32,7 @@ export default function Clientas() {
     if (!profile) return;
     const t = setTimeout(async () => {
       let query = supabase().from('profiles')
-        .select('id, full_name, phone, birthday, qr_token, created_at', { count: 'exact' })
+        .select('id, full_name, phone, birthday, created_at', { count: 'exact' })
         .eq('role', 'client').order('full_name').limit(50);
       const term = q.trim().replace(/[%,()]/g, '');
       if (term) query = query.or(`full_name.ilike.%${term}%,phone.ilike.%${term}%`);
@@ -37,49 +42,54 @@ export default function Clientas() {
     return () => clearTimeout(t);
   }, [q, profile]);
 
-  if (loading) return <main className="wrap"><p className="muted">Cargando…</p></main>;
+  if (loading || !profile) return <PageSkeleton />;
+
+  const bday = (r: Row) => new Date(r.birthday + 'T12:00:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'long' });
 
   return (
-    <main className="wrap">
-      <h1 style={{ marginBottom: 6 }}>Clientas</h1>
-      <p className="muted" style={{ marginTop: 0 }}>{count ?? '…'} registradas</p>
-      <input placeholder="Buscar por nombre o celular" value={q} onChange={(e) => setQ(e.target.value)} style={{ marginBottom: 14 }} />
-      {err && <div className="msg err" style={{ marginBottom: 12 }}>{err}</div>}
+    <main className="wrap slim">
+      <PageHead title="Clientas" sub={count === null ? undefined : `${count} ${count === 1 ? 'registrada' : 'registradas'}`} />
+      <SegLinks label="Secciones de clientas" links={CLIENT_TABS} />
+      <span className="affix has-ico" style={{ marginBottom: 16 }}>
+        <Icon name="search" />
+        <input type="search" aria-label="Buscar clienta" placeholder="Nombre o celular" value={q} onChange={(e) => setQ(e.target.value)} />
+      </span>
+      {!rows ? <Skeleton heights={[260]} /> : rows.length === 0 ? (
+        <div className="box"><Empty icon="users" title={q ? 'Sin resultados' : 'Aún no hay clientas'}>{q ? 'Prueba con otro nombre o con su celular.' : 'Aparecerán aquí cuando creen su cuenta.'}</Empty></div>
+      ) : (
+        <div className="box flush">
+          <ul className="rows">
+            {rows.map((r) => <li key={r.id}><Item lead={<Initials name={r.full_name} />} title={r.full_name} sub={r.phone ?? 'Sin celular'} onClick={() => setPicked(r)} /></li>)}
+          </ul>
+        </div>
+      )}
+
+      {picked && (
+        <Sheet title={picked.full_name} onClose={() => setPicked(null)}>
+          <p className="muted" style={{ fontSize: 15 }}>{picked.phone ?? 'Sin celular'} · Cumple el {bday(picked)}</p>
+          <div className="stack tight">
+            <Link className="btn" href={`/admin/cobrar?clienta=${picked.id}`}>Atender y cobrar</Link>
+            {picked.phone && <a className="btn line" href={waLink(picked.phone, `Hola ${picked.full_name.split(' ')[0]}, te escribimos de Essence.`)} target="_blank" rel="noopener noreferrer"><Icon name="chat" />Escribir por WhatsApp</a>}
+            <button type="button" className="btn line" onClick={() => resetPassword(picked)}><Icon name="key" />Crear contraseña temporal</button>
+          </div>
+        </Sheet>
+      )}
       {reset && (
-        <div className="card stack" style={{ boxShadow: '0 0 0 1.5px var(--rose) inset' }}>
-          <h3>Contraseña temporal de {reset.name.split(' ')[0]}</h3>
-          <div className="big" style={{ fontSize: 26, fontFamily: 'var(--sans)', letterSpacing: '.02em', userSelect: 'all' }}>{reset.temp}</div>
-          <p className="muted" style={{ margin: 0 }}>Antes de mandarla, confirma que hablas con ella (escríbele al número que tiene registrado). Al entrar, la app le pedirá crear una contraseña nueva.</p>
-          <div className="row">
+        <Sheet title="Contraseña temporal" onClose={() => setReset(null)}>
+          <p className="msg center" style={{ fontSize: 22, fontWeight: 600, userSelect: 'all' }}>{reset.temp}</p>
+          <p className="muted" style={{ fontSize: 15 }}>Antes de mandarla, confirma que hablas con {reset.name.split(' ')[0]}: escríbele al número que tiene registrado. Al entrar, la app le pedirá una contraseña nueva.</p>
+          <div className="stack tight">
             {reset.phone && (
-              <a className="btn rose small" target="_blank" rel="noopener noreferrer"
-                 href={`https://wa.me/52${reset.phone}?text=${encodeURIComponent(`Hola ${reset.name.split(' ')[0]}, tu contraseña temporal de la app Essence es: ${reset.temp}\nEntra con tu correo y esta contraseña; la app te pedirá crear una nueva.`)}`}>
+              <a className="btn" target="_blank" rel="noopener noreferrer"
+                 href={waLink(reset.phone, `Hola ${reset.name.split(' ')[0]}, tu contraseña temporal de la app Essence es: ${reset.temp}\nEntra con tu correo y esta contraseña; la app te pedirá crear una nueva.`)}>
                 Mandar por WhatsApp
               </a>
             )}
-            <button className="btn ghost small" onClick={() => navigator.clipboard?.writeText(reset.temp)}>Copiar</button>
-            <button className="btn ghost small" onClick={() => setReset(null)}>Cerrar</button>
+            <button type="button" className="btn line" onClick={() => navigator.clipboard?.writeText(reset.temp).then(() => setCopied(true))}>{copied ? 'Copiada' : 'Copiar'}</button>
           </div>
-        </div>
+        </Sheet>
       )}
-      <div className="card">
-        <ul className="list">
-          {rows.map((r) => (
-            <li key={r.id}>
-              <div>
-                <div>{r.full_name}</div>
-                <div className="muted">{r.phone ?? 'Sin celular'} · cumple el {new Date(r.birthday + 'T12:00:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}</div>
-              </div>
-              <span className="row" style={{ gap: 6 }}>
-                <button className="btn ghost small" onClick={() => resetPassword(r)}>Contraseña</button>
-                <Link className="btn small" href={`/admin?qr=${r.qr_token}`}>Atender</Link>
-              </span>
-            </li>
-          ))}
-          {rows.length === 0 && <li className="muted">Sin resultados</li>}
-        </ul>
-      </div>
-      <Tabs admin />
+      <AdminTabs />
     </main>
   );
 }

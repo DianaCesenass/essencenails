@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { isStandalone } from '@/lib/push';
+import { Icon } from './Icon';
+import { Lead } from './ui';
 
 type BIPEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
@@ -23,19 +25,16 @@ export function InstallPrompt() {
   const dismiss = () => { setHidden(true); try { localStorage.setItem('essence-install-dismissed', '1'); } catch {} };
 
   return (
-    <div className="card stack">
-      <div className="row between">
-        <strong>Instala Essence en tu celular</strong>
-        <button className="btn ghost small" onClick={dismiss} aria-label="Cerrar">✕</button>
+    <div className="box stack" style={{ gap: 12, marginBottom: 28 }}>
+      <div className="row">
+        <Lead icon="phone" />
+        <h3 className="grow">Instala Essence en tu celular</h3>
+        <button type="button" className="icon-btn bare" onClick={dismiss} aria-label="Cerrar"><Icon name="close" /></button>
       </div>
       {ios ? (
-        <p className="muted" style={{ margin: 0 }}>
-          En Safari toca <b>Compartir</b> (el cuadrito con flecha ↑) y luego <b>Agregar a pantalla de inicio</b>.
-        </p>
+        <p className="muted">En Safari toca <b>Compartir</b> (el cuadrito con flecha) y luego <b>Agregar a pantalla de inicio</b>.</p>
       ) : (
-        <button className="btn rose" onClick={async () => { await evt?.prompt(); dismiss(); }}>
-          Instalar app
-        </button>
+        <button type="button" className="btn soft" onClick={async () => { await evt?.prompt(); dismiss(); }}>Instalar app</button>
       )}
     </div>
   );

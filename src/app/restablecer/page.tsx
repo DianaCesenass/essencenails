@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { useProfile } from '@/components/useProfile';
+import { AuthShell } from '@/components/AuthShell';
+import { PageSkeleton, PasswordField } from '@/components/ui';
 
 export default function Restablecer() {
   const router = useRouter();
@@ -24,22 +26,18 @@ export default function Restablecer() {
     router.replace('/app');
   };
 
-  if (loading || !profile) return <main className="wrap"><p className="muted">Cargando…</p></main>;
+  if (loading || !profile) return <PageSkeleton />;
 
   return (
-    <main className="wrap" style={{ paddingTop: 48 }}>
-      <form className="card stack" onSubmit={submit}>
-        <h2>Crea tu nueva contraseña</h2>
-        <p className="muted" style={{ margin: 0 }}>
-          {profile.must_change_password
-            ? 'Entraste con una contraseña temporal. Elige una nueva que solo tú conozcas.'
-            : 'Escribe tu nueva contraseña.'}
-        </p>
-        <div><label htmlFor="p1">Nueva contraseña</label><input id="p1" type="password" autoComplete="new-password" minLength={8} required value={pw} onChange={(e) => setPw(e.target.value)} /></div>
-        <div><label htmlFor="p2">Repítela</label><input id="p2" type="password" autoComplete="new-password" minLength={8} required value={pw2} onChange={(e) => setPw2(e.target.value)} /></div>
-        {msg && <div className="msg err">{msg}</div>}
-        <button className="btn rose" disabled={busy}>{busy ? 'Guardando…' : 'Guardar y entrar'}</button>
+    <AuthShell title="Crea tu nueva contraseña" sub={profile.must_change_password
+      ? 'Entraste con una contraseña temporal. Elige una nueva que solo tú conozcas.'
+      : 'Escribe tu nueva contraseña.'}>
+      <form className="stack" onSubmit={submit}>
+        <PasswordField label="Nueva contraseña" hint="Mínimo 8 caracteres." autoComplete="new-password" minLength={8} value={pw} onChange={setPw} />
+        <PasswordField label="Repítela" autoComplete="new-password" minLength={8} value={pw2} onChange={setPw2} />
+        {msg && <div className="msg err" role="alert">{msg}</div>}
+        <button className="btn" disabled={busy}>{busy ? 'Guardando…' : 'Guardar y entrar'}</button>
       </form>
-    </main>
+    </AuthShell>
   );
 }

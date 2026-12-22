@@ -10,7 +10,8 @@ select cron.schedule('essence-avisos-manana', '0 14 * * *', $$
   select net.http_post(
     url     := 'https://TU-PROYECTO.supabase.co/functions/v1/notifications',
     headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', 'TU_CRON_SECRET'),
-    body    := '{"job":"morning"}'::jsonb);
+    body    := '{"job":"morning"}'::jsonb,
+    timeout_milliseconds := 30000);
 $$);
 
 -- Recordatorio de cita de mañana y retoques: 18:00 CDMX
@@ -18,7 +19,8 @@ select cron.schedule('essence-avisos-tarde', '0 0 * * *', $$
   select net.http_post(
     url     := 'https://TU-PROYECTO.supabase.co/functions/v1/notifications',
     headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', 'TU_CRON_SECRET'),
-    body    := '{"job":"evening"}'::jsonb);
+    body    := '{"job":"evening"}'::jsonb,
+    timeout_milliseconds := 30000);
 $$);
 
 -- Ver tareas:   select * from cron.job;

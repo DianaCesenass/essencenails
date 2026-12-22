@@ -2,7 +2,7 @@
 //   Con x-cron-secret (tareas programadas):
 //   job "morning" (8:00):  a las admins → resumen del día (citas, anticipos, cumpleaños)
 //                          a la cumpleañera → felicitación con su regalo
-//   job "evening" (18:00): a clientas → recordatorio de su cita de mañana y aviso de retoque
+//   job "evening" (18:00): a clientas → recordatorio de su cita de mañana, aviso de retoque y de nivel por vencer
 //   Desde la app, con la sesión de quien llama:
 //   event "cita":          solicitud o cancelación de la clienta → a las admins
 //                          aceptada, con anticipo o rechazada por la admin → a la clienta
@@ -121,6 +121,14 @@ Deno.serve(async (req) => {
       sent += await sendTo([r.user_id], r.status === 'pending_deposit'
         ? { title: 'Tu cita de mañana está sin confirmar', body: `${time(r.starts_at)} · ${r.label}. Envía tu anticipo para no perder el horario.`, url: '/app/agendar', tag: `rem-${today}` }
         : { title: 'Mañana te esperamos 💅', body: `${time(r.starts_at)} · ${r.label}. Si no puedes venir, cancela desde la app.`, url: '/app/agendar', tag: `rem-${today}` });
+    }
+    for (const r of d.levels) {
+      const date = new Date(`${r.expires_on}T12:00:00Z`).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+      sent += await sendTo([r.user_id], {
+        title: `Conserva tu nivel ${r.level}`,
+        body: `Te ${r.visits_needed === 1 ? 'falta 1 visita' : `faltan ${r.visits_needed} visitas`} antes del ${date} para seguir en ${r.level}.`,
+        url: '/app/agendar', tag: `nivel-${today}`,
+      });
     }
     for (const r of d.rebook) {
       sent += await sendTo([r.user_id], {

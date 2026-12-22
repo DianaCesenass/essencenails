@@ -73,7 +73,7 @@ export default function Perfil() {
           <Group title="Avisos y seguridad" flush>
             <ul className="rows">
               <li>
-                <PushRow title="Avisos de tus citas" sub="Cuando la confirmemos, un día antes y cuando toque retoque." />
+                <PushRow title="Avisos de tus citas" sub="Cuando la confirmemos, un día antes, cuando toque retoque y si estás por bajar de nivel." />
               </li>
               <li><Item lead={<Lead icon="qr" />} title="Cambiar mi código QR" sub="Si alguien le tomó foto." onClick={newQr} /></li>
             </ul>

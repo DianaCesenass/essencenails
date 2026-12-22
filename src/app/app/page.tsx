@@ -6,6 +6,7 @@ import { useProfile } from '@/components/useProfile';
 import { QrSheet, Tabs } from '@/components/Tabs';
 import { Icon } from '@/components/Icon';
 import { Empty, Group, Item, Lead, PageSkeleton } from '@/components/ui';
+import { LevelNotice } from '@/components/LevelNotice';
 import { InstallPrompt } from '@/components/InstallPrompt';
 import { AVATARS, LEDGER_LABEL, STATUS_LABEL, dayChip, fmtTime, money, type LedgerRow, type Summary } from '@/lib/types';
 
@@ -98,6 +99,8 @@ export default function Tarjeta() {
             )}
             <button type="button" className="btn" onClick={() => setQr(true)}><Icon name="qr" />Mostrar mi código</button>
           </section>
+
+          {sum && <LevelNotice sum={sum} />}
 
           {next && chip ? (
             <Group title="Tu próxima cita" action={<Link className="link" href="/app/agendar">Ver citas</Link>}>

@@ -124,13 +124,13 @@ src/app/            páginas
 src/components/     ui.tsx (piezas base), Tabs (navegación), AuthShell, Goals (semáforo), ServicePicker,
                     SlotPicker, ClientSearch, Scanner, PushRow, useProfile, useFinance…
 src/lib/            supabase.ts, finance.ts (lógica del semáforo), push.ts, types.ts
-supabase/migrations 0001–0009 (ver nota abajo)
+supabase/migrations 0001–0010 (ver nota abajo)
 supabase/functions/notifications/index.ts
 supabase/cron.sql   jobs HTTP (usa el marcador TU_CRON_SECRET; el real nunca va al repo)
 wrangler.jsonc      name "app" — debe coincidir con el nombre del worker en Cloudflare
 ```
 
-**Nota sobre las migraciones:** en la base real se aplicaron con estos nombres: `0001_init`, `0002a_agenda_tablas`, `0002b_agenda_funciones`, `0003_finanzas`, `0004_ajustes_y_tareas`, `0005_reset_por_admin`, `0006_precios_y_cashback`, `0007_nombres_de_niveles`, `0008_citas_por_aceptar_y_qr_de_un_uso` y `0009_cobro_con_saldo`. El contenido equivale a los archivos del repo. Los cambios nuevos van en `0010_…sql` y se aplican con `apply_migration`. Nunca se edita una migración ya aplicada.
+**Nota sobre las migraciones:** en la base real se aplicaron con estos nombres: `0001_init`, `0002a_agenda_tablas`, `0002b_agenda_funciones`, `0003_finanzas`, `0004_ajustes_y_tareas`, `0005_reset_por_admin`, `0006_precios_y_cashback`, `0007_nombres_de_niveles`, `0008_citas_por_aceptar_y_qr_de_un_uso`, `0009_cobro_con_saldo` y `0010_aviso_de_nivel`. El contenido equivale a los archivos del repo. Los cambios nuevos van en `0011_…sql` y se aplican con `apply_migration`. Nunca se edita una migración ya aplicada.
 
 ### Reglas del negocio
 
@@ -142,6 +142,7 @@ wrangler.jsonc      name "app" — debe coincidir con el nombre del worker en Cl
 | Glam | 4 | 2 % | $40 | 1 gratis al mes | 21 días |
 | Icónica | 10 | 3 % | $40 + aceite de cutícula | en cada visita | 45 días |
 
+- El nivel baja solo cuando las visitas cumplen 12 meses; el saldo no caduca. `level_expiry()` calcula la fecha y cuántas visitas faltan: se avisa en la app desde 30 días antes (`LevelNotice`) y por push 30 y 7 días antes.
 - Monedero: tabla `wallet_ledger`, **solo se agregan movimientos**, nunca se edita. Cumpleaños con fecha de nacimiento validada (mínimo 13 años). Se toma en cuenta el 29 de febrero.
 - **Agenda:** horario L–V 08:00–12:00 y sábado 10:30–19:00.
   - Colchón de 10 min, intervalos de 15 min, reservar con 2 h de anticipación como mínimo, cancelar con 24 h.

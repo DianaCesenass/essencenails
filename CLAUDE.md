@@ -109,6 +109,7 @@ Las llaves públicas (URL de Supabase, publishable key, VAPID pública y WhatsAp
 - **Sistema de diseño** en `src/app/globals.css` (reglas al inicio del archivo) y `src/components/ui.tsx`. Antes de crear algo nuevo, usa esos componentes: `PageHead`, `Group`, `Item`, `Field`, `Num`, `Chips`, `Seg`, `Sheet`, `Empty`, `Skeleton`, `ask()` (en lugar de `confirm`) y `notify()`.
   - Paleta fija de la marca: ciruela `#2B0714` (marca y acción principal), rosa hielo `#F5C6DA` (dinero y beneficios) y azul hielo `#B9D6F2` (citas).
   - Una sola acción principal por pantalla. Lo relacionado va en un mismo `Group`. Crear y editar se hace en una hoja (`Sheet`), no en formularios sueltos dentro de la lista.
+  - Movimiento (`src/lib/motion.ts`, `NavFade`): crossfade entre pantallas, el QR crece desde el ícono tocado (`useQrSheet`) y blur suave detrás de hojas y menú. Usa View Transitions; sin soporte o con "Reducir movimiento" el cambio es inmediato.
   - En celular la navegación va abajo; desde 960 px pasa a una barra lateral. Mantener el estilo elegante y sencillo.
 
 ### Estructura
@@ -124,13 +125,13 @@ src/app/            páginas
 src/components/     ui.tsx (piezas base), Tabs (navegación), AuthShell, Goals (semáforo), ServicePicker,
                     SlotPicker, ClientSearch, Scanner, PushRow, useProfile, useFinance…
 src/lib/            supabase.ts, finance.ts (lógica del semáforo), push.ts, types.ts
-supabase/migrations 0001–0009 (ver nota abajo)
+supabase/migrations 0001–0010 (ver nota abajo)
 supabase/functions/notifications/index.ts
 supabase/cron.sql   jobs HTTP (usa el marcador TU_CRON_SECRET; el real nunca va al repo)
 wrangler.jsonc      name "app" — debe coincidir con el nombre del worker en Cloudflare
 ```
 
-**Nota sobre las migraciones:** en la base real se aplicaron con estos nombres: `0001_init`, `0002a_agenda_tablas`, `0002b_agenda_funciones`, `0003_finanzas`, `0004_ajustes_y_tareas`, `0005_reset_por_admin`, `0006_precios_y_cashback`, `0007_nombres_de_niveles`, `0008_citas_por_aceptar_y_qr_de_un_uso` y `0009_cobro_con_saldo`. El contenido equivale a los archivos del repo. Los cambios nuevos van en `0010_…sql` y se aplican con `apply_migration`. Nunca se edita una migración ya aplicada.
+**Nota sobre las migraciones:** en la base real se aplicaron con estos nombres: `0001_init`, `0002a_agenda_tablas`, `0002b_agenda_funciones`, `0003_finanzas`, `0004_ajustes_y_tareas`, `0005_reset_por_admin`, `0006_precios_y_cashback`, `0007_nombres_de_niveles`, `0008_citas_por_aceptar_y_qr_de_un_uso`, `0009_cobro_con_saldo` y `0010_aviso_de_nivel`. El contenido equivale a los archivos del repo. Los cambios nuevos van en `0011_…sql` y se aplican con `apply_migration`. Nunca se edita una migración ya aplicada.
 
 ### Reglas del negocio
 
@@ -142,12 +143,14 @@ wrangler.jsonc      name "app" — debe coincidir con el nombre del worker en Cl
 | Glam | 4 | 2 % | $40 | 1 gratis al mes | 21 días |
 | Icónica | 10 | 3 % | $40 + aceite de cutícula | en cada visita | 45 días |
 
+- El nivel baja solo cuando las visitas cumplen 12 meses; el saldo no caduca. `level_expiry()` calcula la fecha y cuántas visitas faltan: se avisa en la app desde 30 días antes (`LevelNotice`) y por push 30 y 7 días antes.
 - Monedero: tabla `wallet_ledger`, **solo se agregan movimientos**, nunca se edita. Cumpleaños con fecha de nacimiento validada (mínimo 13 años). Se toma en cuenta el 29 de febrero.
 - **Agenda:** horario L–V 08:00–12:00 y sábado 10:30–19:00.
   - Colchón de 10 min, intervalos de 15 min, reservar con 2 h de anticipación como mínimo, cancelar con 24 h.
   - Anticipo de $100 que se aparta 12 h. Máximo 2 citas activas por clienta. Sugerir la siguiente cita a los 21 días.
   - Una restricción de exclusión (btree_gist) evita que se encimen las citas.
   - **La admin acepta cada cita.** La clienta la solicita (`requested`, "Por confirmar") y el horario queda apartado. La admin la acepta (`confirmed`), la acepta pidiendo anticipo (`pending_deposit`) o la rechaza, y manda el aviso por WhatsApp con el mensaje ya escrito (`apptMessage` en `src/lib/appointments.ts`). Las 12 h del anticipo cuentan desde que se acepta. Una solicitud sin aceptar se libera al llegar su hora.
+  - Tolerancia de 15 minutos al llegar: es solo un aviso (`LATE_MIN`, Términos y recordatorio de un día antes). Nada se cancela solo; la admin decide cuándo marcar "No asistió".
   - Los horarios se bloquean desde Agenda o Ajustes (`time_off`, componente `BlockSheet`).
 - **Servicios:** 13 en `services` (Gel sencillo $150, Rubber $280, Soft gel $380, etc.). Los precios con "desde" son variables.
 - **Contraseñas:** no hay recuperación por correo. La admin usa `admin_reset_password` y obtiene una contraseña temporal `essence-XXXXXXXX`. La clienta debe cambiarla al entrar (`must_change_password`). La temporal solo se manda por WhatsApp al número registrado de la clienta.

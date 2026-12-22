@@ -4,6 +4,7 @@ import '@fontsource/bodoni-moda/500-italic.css';
 import '@fontsource-variable/instrument-sans';
 import './globals.css';
 import { SWRegister } from '@/components/SWRegister';
+import { NavFade } from '@/components/NavFade';
 import { UiHost } from '@/components/ui';
 
 export const metadata: Metadata = {
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="es-MX">
       <body>
         <SWRegister />
+        <NavFade />
         {children}
         <UiHost />
       </body>

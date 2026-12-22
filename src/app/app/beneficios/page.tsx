@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useProfile } from '@/components/useProfile';
+import { LevelNotice } from '@/components/LevelNotice';
 import { Tabs } from '@/components/Tabs';
 import { Icon } from '@/components/Icon';
 import { Group, Item, Lead, PageHead, PageSkeleton } from '@/components/ui';
@@ -47,6 +48,7 @@ export default function Beneficios() {
               </div>
             </Group>
           )}
+          {sum && <LevelNotice sum={sum} cta />}
           <Group title="Qué incluye cada nivel" flush>
             <ul className="rows">
               {levels.map((l) => (

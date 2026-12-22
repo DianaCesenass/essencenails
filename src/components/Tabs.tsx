@@ -1,9 +1,10 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
 import { Icon } from './Icon';
+import { morphQr } from '@/lib/motion';
 import { supabase } from '@/lib/supabase';
 import { Empty, Sheet } from './ui';
 
@@ -82,13 +83,25 @@ export function QrSheet({ token, onClose }: { token: string; onClose: () => void
   );
 }
 
+/** Abre y cierra el código con el efecto de crecer desde el ícono tocado */
+export function useQrSheet(token: string) {
+  const [open, setOpen] = useState(false);
+  const icon = useRef<Element | null>(null);
+  const show = (e: React.MouseEvent<HTMLButtonElement>) => {
+    icon.current = e.currentTarget.querySelector('.ic, svg');
+    morphQr(icon.current, true, () => setOpen(true));
+  };
+  const sheet = open && <QrSheet token={token} onClose={() => morphQr(icon.current, false, () => setOpen(false))} />;
+  return { show, sheet };
+}
+
 /** Clienta: su código QR siempre a un toque, desde cualquier pantalla */
 export function Tabs({ qr }: { qr: string }) {
-  const [open, setOpen] = useState(false);
+  const { show, sheet } = useQrSheet(qr);
   return (
     <>
-      <Bar items={CLIENT} main={<button type="button" onClick={() => setOpen(true)}><span className="ic"><Icon name="qr" /></span>Mi código</button>} />
-      {open && <QrSheet token={qr} onClose={() => setOpen(false)} />}
+      <Bar items={CLIENT} main={<button type="button" onClick={show}><span className="ic"><Icon name="qr" /></span>Mi código</button>} />
+      {sheet}
     </>
   );
 }

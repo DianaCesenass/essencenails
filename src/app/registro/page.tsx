@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { BrandHeader } from '@/components/BrandHeader';
 
 export default function Registro() {
   const router = useRouter();
@@ -56,7 +57,7 @@ export default function Registro() {
 
   return (
     <main className="wrap stack" style={{ paddingTop: 32 }}>
-      <div className="center"><div className="brand">ESSENCE</div></div>
+      <BrandHeader />
       <form className="card stack" onSubmit={submit}>
         <h2>Crea tu cuenta</h2>
         <div><label htmlFor="n">Nombre</label><input id="n" required minLength={2} maxLength={80} autoComplete="name" value={f.full_name} onChange={set('full_name')} /></div>

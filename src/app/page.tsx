@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { BrandHeader } from '@/components/BrandHeader';
 import { LevelsPreview } from '@/components/LevelsPreview';
 
 export default function Home() {
@@ -12,13 +13,10 @@ export default function Home() {
   }, [router]);
 
   return (
-    <main className="wrap" style={{ paddingTop: 56, paddingBottom: 40 }}>
-      <div className="center">
-        <div className="brand">ESSENCE</div>
-        <p className="muted" style={{ marginTop: 6 }}>nail studio</p>
-      </div>
+    <main className="wrap" style={{ paddingTop: 20, paddingBottom: 40 }}>
+      <BrandHeader large />
 
-      <h1 className="center" style={{ fontSize: 40, margin: '40px 0 12px' }}>Tus uñas te regresan dinero</h1>
+      <h1 className="center" style={{ fontSize: 40, margin: '32px 0 12px' }}>Tus uñas te regresan dinero</h1>
       <p className="center muted" style={{ fontSize: 16, maxWidth: 320, margin: '0 auto' }}>
         Cashback en cada visita, un regalo en tu cumpleaños y agenda en dos toques.
       </p>

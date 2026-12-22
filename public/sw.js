@@ -1,6 +1,6 @@
 /* Essence Club service worker: instalación y notificaciones push */
-const CACHE = 'essence-v1';
-const SHELL = ['/icons/icon-192.png', '/icons/icon-512.png'];
+const CACHE = 'essence-v2';
+const SHELL = ['/icons/essence-192.png', '/icons/essence-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)));
@@ -20,8 +20,8 @@ self.addEventListener('push', (e) => {
   e.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
-      icon: '/icons/icon-192.png',
-      badge: '/icons/icon-192.png',
+      icon: '/icons/essence-192.png',
+      badge: '/icons/essence-192.png',
       data: { url: data.url },
       tag: data.tag || 'essence',
     })

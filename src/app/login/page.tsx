@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { BrandHeader } from '@/components/BrandHeader';
 
 export default function Login() {
   const router = useRouter();
@@ -30,7 +31,7 @@ export default function Login() {
 
   return (
     <main className="wrap stack" style={{ paddingTop: 48 }}>
-      <div className="center"><div className="brand">ESSENCE</div></div>
+      <BrandHeader />
       <form className="card stack" onSubmit={submit}>
         <h2>Entrar</h2>
         <div><label htmlFor="e">Correo</label><input id="e" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>

@@ -91,7 +91,7 @@ PWA de lealtad, agenda y finanzas para **Essence**, salón de uñas de Diana en 
 |---|---|
 | Código | GitHub `DianaCesenass/essencenails` (privado), rama `main` |
 | Web | Cloudflare Workers, worker **`app`** (static assets de `./out`). Builds desde GitHub: build `npm run build`, deploy `npx wrangler deploy` |
-| URL actual | `app.diana-crivera9.workers.dev`. Plan: cambiar el subdominio de la cuenta a `essencenails` para que quede `app.essencenails.workers.dev` |
+| URL actual | `app.essencenails.workers.dev` |
 | Base de datos | Supabase, proyecto **essence**, ref `zkpyenohwwzvbeqaajih`, región us-east-1, plan gratis |
 | Notificaciones | Edge Function `notifications` (Deno, `npm:web-push`), `verify_jwt=false`, se autentica con el header `x-cron-secret` |
 | Tareas programadas | pg_cron: `essence-regalo-cumple` (06:05 UTC), `essence-liberar-anticipos` (cada 30 min), `essence-avisos-manana` (14:00 UTC) y `essence-avisos-tarde` (00:00 UTC) |
@@ -105,7 +105,7 @@ Las llaves públicas (URL de Supabase, publishable key, VAPID pública y WhatsAp
   - Toda ruta dinámica necesita `force-static` o ser solo del lado del cliente.
 - `@supabase/supabase-js` en el cliente. La seguridad depende de **RLS + RPCs `SECURITY DEFINER`** con `is_admin()`.
 - PWA: `src/app/manifest.ts` (`start_url: /app`), `public/sw.js`, `public/_headers` (cabeceras de seguridad, `no-cache` para sw.js).
-- Tipografías: Bodoni Moda (títulos) + Instrument Sans (texto). Sistema de diseño en `src/app/globals.css`: paleta porcelana, ciruela y berry; tarjeta tipo esmalte; swatches con forma de uña. Mantener el estilo elegante y sencillo.
+- Tipografías: Bodoni Moda (títulos) + Instrument Sans (texto). Sistema de diseño en `src/app/globals.css`: paleta de marca (ciruela oscuro `#2B0714`, rosa hielo `#F5C6DA`, azul hielo `#B9D6F2`) sobre porcelana; logo en `public/brand/`; tarjeta tipo esmalte; swatches con forma de uña. Mantener el estilo elegante y sencillo.
 
 ### Estructura
 
@@ -170,7 +170,7 @@ wrangler.jsonc      name "app" — debe coincidir con el nombre del worker en Cl
 
 ### Pendientes
 
-1. Cambiar el subdominio de Cloudflare a `essencenails` y reinstalar la PWA desde la URL nueva. Hacerlo antes de compartirla con las clientas.
+1. Reinstalar la PWA desde la URL nueva (`app.essencenails.workers.dev`). Hacerlo antes de compartirla con las clientas.
 2. Poner la URL final en Supabase → Auth → URL Configuration → Site URL.
 3. Prueba completa con una clienta de prueba: registro, QR, cobro, cashback, cita y push.
 4. Opcional: dominio propio (por ejemplo, `essence.at11-11.com`).

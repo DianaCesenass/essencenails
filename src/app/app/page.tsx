@@ -60,7 +60,7 @@ export default function Tarjeta() {
 
       <section className={`hero lv${sum?.level.id ?? 1}`} aria-label="Tu tarjeta Essence">
         <div className="row between">
-          <span style={{ fontFamily: 'var(--serif)', letterSpacing: '.28em', fontSize: 13 }}>ESSENCE</span>
+          <span className="wordmark" role="img" aria-label="Essence" />
           <span className="badge gold">{sum?.level.name ?? '—'}</span>
         </div>
         <div style={{ margin: '34px 0 26px' }}>
@@ -119,7 +119,7 @@ export default function Tarjeta() {
         <h3>Tu código</h3>
         <p className="muted" style={{ margin: '2px 0 8px' }}>Muéstralo al pagar para sumar tu visita.</p>
         <div className="qr-box">
-          <QRCodeSVG value={`essence:${profile.qr_token}`} size={196} level="M" fgColor="#261A21" />
+          <QRCodeSVG value={`essence:${profile.qr_token}`} size={196} level="M" fgColor="#2B0714" />
         </div>
       </section>
 

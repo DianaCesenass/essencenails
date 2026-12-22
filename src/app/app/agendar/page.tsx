@@ -9,6 +9,8 @@ import { Empty, Field, Group, Item, Lead, PageHead, PageSkeleton, Skeleton, ask,
 import { ServicePicker, priceOf, quote } from '@/components/ServicePicker';
 import { SlotPicker } from '@/components/SlotPicker';
 import { useRefresh } from '@/components/useRefresh';
+import { PushRow } from '@/components/PushRow';
+import { notifyAppt } from '@/lib/push';
 import { depositReady, type Deposit } from '@/lib/appointments';
 import {
   STATUS_LABEL, dayChip, fmtDay, fmtDur, fmtTime, money, waLink,
@@ -72,13 +74,13 @@ function Agendar() {
     });
     setBusy(false);
     if (error) { setMsg(error.message); if (error.message.includes('horario')) setStep('time'); return; }
-    setBooked(data as Booked); setStep('done'); loadMine();
+    setBooked(data as Booked); notifyAppt((data as Booked).id); setStep('done'); loadMine();
   };
 
   const cancel = async (a: Appointment) => {
     if (!await ask({ title: '¿Cancelar tu cita?', text: `${fmtDay(a.starts_at)} a las ${fmtTime(a.starts_at)} El horario quedará libre para otra clienta.`, ok: 'Sí, cancelar cita', no: 'Conservar mi cita', danger: true })) return;
     const { error } = await supabase().rpc('cancel_appointment', { p_id: a.id });
-    if (error) notify(error.message, 'err'); else { notify('Cita cancelada.'); loadMine(); }
+    if (error) notify(error.message, 'err'); else { notify('Cita cancelada.'); notifyAppt(a.id); loadMine(); }
   };
 
   const canCancel = (a: Appointment) =>
@@ -229,6 +231,7 @@ function Agendar() {
               <li><Item lead={<Lead icon="chat" tone="ice" />} title="Te confirmamos por WhatsApp" sub={sum?.needs_deposit ? 'Ahí te mandamos los datos para tu anticipo.' : profile.phone ? `Al ${profile.phone}` : undefined} /></li>
             </ul>
           </Group>
+          <PushRow invite title="Avísame en este celular" sub="Cuando confirmemos tu cita y un día antes." />
           <button type="button" className="btn full" onClick={() => setStep('list')}>Ver mis citas</button>
         </>
       )}

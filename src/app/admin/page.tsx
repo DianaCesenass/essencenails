@@ -6,6 +6,7 @@ import { useProfile } from '@/components/useProfile';
 import { useFinance } from '@/components/useFinance';
 import { useRefresh } from '@/components/useRefresh';
 import { AdminTabs } from '@/components/Tabs';
+import { PushRow } from '@/components/PushRow';
 import { GoalTrack, Verdict } from '@/components/Goals';
 import { Icon } from '@/components/Icon';
 import { Empty, Group, Item, Lead, PageHead, PageSkeleton, Skeleton } from '@/components/ui';
@@ -59,6 +60,7 @@ export default function Hoy() {
       </PageHead>
       {err && <div className="msg err" role="alert" style={{ marginBottom: 20 }}>{err}</div>}
 
+      <PushRow invite title="Avísame en este celular" sub="Cuando una clienta pida o cancele una cita." />
       <div className="cols">
         <div>
           {requests.length > 0 && (

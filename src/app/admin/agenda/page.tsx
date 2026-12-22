@@ -16,6 +16,7 @@ import {
 } from '@/lib/types';
 import { BlockSheet, unblock, type Off } from '@/components/BlockSheet';
 import { useRefresh } from '@/components/useRefresh';
+import { notifyAppt } from '@/lib/push';
 import { APPT_SELECT, apptName, apptPhone, apptWa, chargeHref, dayStart, depositReady, mxDate, type ApptRow, type Deposit } from '@/lib/appointments';
 
 const isYmd = (v: string | null): v is string => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v));
@@ -88,6 +89,7 @@ function Agenda() {
     if (q && !await ask(q)) return;
     const { error } = await supabase().rpc('set_appointment_status', { p_id: r.id, p_status: status });
     if (error) return notify(error.message, 'err');
+    if (status !== 'no_show') notifyAppt(r.id);
     reload();
     // La hoja se queda abierta con el mensaje de WhatsApp listo
     if (status !== 'no_show' && apptPhone(r)) { setPicked({ ...r, status: status as ApptRow['status'] }); setFresh(true); } else setPicked(null);
@@ -240,7 +242,7 @@ function NewAppointment({ services, staff, onDone }: { services: Service[]; staf
   const save = async () => {
     if (!slot) return;
     setBusy(true); setErr(null);
-    const { error } = await supabase().rpc('admin_book_appointment', {
+    const { data: id, error } = await supabase().rpc('admin_book_appointment', {
       p_start: slot.slot_start, p_staff: slot.slot_staff_id, p_service_ids: ids,
       p_client: mode === 'client' ? client?.id : null,
       p_guest_name: mode === 'guest' ? guest.name : null,
@@ -249,6 +251,7 @@ function NewAppointment({ services, staff, onDone }: { services: Service[]; staf
     });
     setBusy(false);
     if (error) return setErr(error.message);
+    if (mode === 'client') notifyAppt(id as string);
     onDone(mxDate(slot.slot_start));
   };
 

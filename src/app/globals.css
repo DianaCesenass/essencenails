@@ -176,8 +176,11 @@ input[type='checkbox']:focus-visible { outline: 2px solid var(--wine); outline-o
 .empty .badicon svg { width: 24px; height: 24px; }
 .empty p { color: var(--muted); font-size: 14.5px; max-width: 300px; }
 .empty .btn { margin-top: 14px; }
-.sk { border-radius: var(--r); background: #EFE6EA; animation: pulse 1.4s ease-in-out infinite; }
-@keyframes pulse { 50% { opacity: .5; } }
+/* Carga: el rosa más claro de la marca con un brillo que cruza. Va animado con transform para no trabar el celular. */
+.sk { position: relative; overflow: hidden; border-radius: var(--r); background: #FBE4ED; }
+.sk::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, #FFF6FA 50%, transparent 80%); transform: translateX(-100%); animation: shine 1.5s ease-in-out infinite; }
+@keyframes shine { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .sk::after { animation: none; } }
 
 /* ---------- Hoja inferior (en computadora, ventana centrada) ---------- */
 dialog.sheet { width: 100%; max-width: 560px; max-height: 92dvh; margin: auto auto 0; padding: 0; border: none; border-radius: 26px 26px 0 0; background: var(--surface); color: var(--ink); overflow: hidden; }

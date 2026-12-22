@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { useProfile } from '@/components/useProfile';
 import { AdminTabs } from '@/components/Tabs';
 import { PushRow } from '@/components/PushRow';
+import { signOut } from '@/lib/push';
 import { Icon } from '@/components/Icon';
 import { Empty, Field, Group, Item, Lead, Num, PageHead, PageSkeleton, Sheet, notify } from '@/components/ui';
 import { BlockSheet, offWhen, unblock, type Off } from '@/components/BlockSheet';
@@ -72,7 +73,7 @@ function Ajustes() {
     if (error) notify(error.message, 'err'); else notify('Reglas guardadas.');
   };
 
-  const logout = async () => { await supabase().auth.signOut(); router.replace('/'); };
+  const logout = async () => { await signOut(); router.replace('/'); };
 
   if (loading || !cfg) return <PageSkeleton />;
   const set = (k: keyof Settings) => (v: number) => setCfg({ ...cfg, [k]: v });
@@ -99,7 +100,7 @@ function Ajustes() {
             <Item lead={<Lead icon="chart" />} title="Metas y gastos fijos" sub="Tu sueldo, insumos y renta" href="/admin/finanzas/ajustes" />
           </Group>
           <Group title="Este celular" flush>
-            <PushRow title="Resumen diario" sub="Citas, anticipos y cumpleaños, a las 8:00 a.m." />
+            <PushRow title="Avisos en este celular" sub="Solicitudes y cancelaciones al momento, y tu resumen a las 8:00 a.m." />
           </Group>
           <Group title="Cuenta" flush>
             <ul className="rows">

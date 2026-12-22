@@ -93,7 +93,7 @@ PWA de lealtad, agenda y finanzas para **Essence**, salón de uñas de Diana en 
 | Web | Cloudflare Workers, worker **`app`** (static assets de `./out`). Builds desde GitHub: build `npm run build`, deploy `npx wrangler deploy` |
 | URL actual | `app.essencenails.workers.dev` |
 | Base de datos | Supabase, proyecto **essence**, ref `zkpyenohwwzvbeqaajih`, región us-east-1, plan gratis |
-| Notificaciones | Edge Function `notifications` (Deno, `npm:web-push`), `verify_jwt=false`, se autentica con el header `x-cron-secret` |
+| Notificaciones | Edge Function `notifications` (Deno, `npm:web-push`), `verify_jwt=false`. Las tareas programadas entran con `x-cron-secret`; la app entra con la sesión (`event: cita` o `prueba`, ver `notifyAppt` en `src/lib/push.ts`) |
 | Tareas programadas | pg_cron: `essence-regalo-cumple` (06:05 UTC), `essence-liberar-anticipos` (cada 30 min), `essence-avisos-manana` (14:00 UTC) y `essence-avisos-tarde` (00:00 UTC) |
 
 Las llaves públicas (URL de Supabase, publishable key, VAPID pública y WhatsApp) están como valores por defecto en `next.config.mjs`. No son secretas.

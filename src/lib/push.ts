@@ -35,6 +35,8 @@ export async function enablePush(): Promise<string> {
   if (permission !== 'granted') return 'No diste permiso de notificaciones. Actívalo en la configuración del navegador.';
 
   const reg = await navigator.serviceWorker.ready;
+  // Si en este celular quedaron los avisos de otra cuenta, empieza de cero
+  if (!await pushIsMine()) await (await reg.pushManager.getSubscription())?.unsubscribe();
   const sub = await reg.pushManager.subscribe({
     userVisibleOnly: true,
     applicationServerKey: urlBase64ToUint8Array(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!),
@@ -45,7 +47,27 @@ export async function enablePush(): Promise<string> {
     { onConflict: 'endpoint', ignoreDuplicates: true },
   );
   if (error) return 'No se pudo guardar la suscripción: ' + error.message;
+  supabase().functions.invoke('notifications', { body: { event: 'prueba' } }).catch(() => {});
   return 'ok';
+}
+
+/** Los avisos de este celular están prendidos y son de la cuenta con sesión */
+export async function pushIsMine() {
+  const sub = await currentSubscription();
+  if (!sub) return false;
+  const { data } = await supabase().from('push_subscriptions').select('id').eq('endpoint', sub.endpoint).maybeSingle();
+  return !!data;
+}
+
+/** Avisa por push del último cambio de una cita. La función decide a quién y qué decir. */
+export function notifyAppt(id: string) {
+  supabase().functions.invoke('notifications', { body: { event: 'cita', id } }).catch(() => {});
+}
+
+/** Cierra sesión y apaga los avisos de esta cuenta en este celular */
+export async function signOut() {
+  await Promise.race([disablePush().catch(() => {}), new Promise((r) => setTimeout(r, 3000))]);
+  await supabase().auth.signOut();
 }
 
 export async function disablePush() {

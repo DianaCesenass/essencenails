@@ -8,6 +8,7 @@ import { Icon } from '@/components/Icon';
 import { Field, Group, Item, Lead, PageHead, PageSkeleton, ask, notify } from '@/components/ui';
 import { AVATARS, waLink } from '@/lib/types';
 import { PushRow } from '@/components/PushRow';
+import { signOut } from '@/lib/push';
 
 export default function Perfil() {
   const router = useRouter();
@@ -41,7 +42,7 @@ export default function Perfil() {
     reload();
   };
 
-  const logout = async () => { await supabase().auth.signOut(); router.replace('/'); };
+  const logout = async () => { await signOut(); router.replace('/'); };
   const wa = process.env.NEXT_PUBLIC_WHATSAPP;
   const bday = new Date(profile.birthday + 'T12:00:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'long' });
 
@@ -72,7 +73,7 @@ export default function Perfil() {
           <Group title="Avisos y seguridad" flush>
             <ul className="rows">
               <li>
-                <PushRow title="Recordatorios" sub="Un día antes de tu cita y cuando toque retoque." />
+                <PushRow title="Avisos de tus citas" sub="Cuando la confirmemos, un día antes y cuando toque retoque." />
               </li>
               <li><Item lead={<Lead icon="qr" />} title="Cambiar mi código QR" sub="Si alguien le tomó foto." onClick={newQr} /></li>
             </ul>

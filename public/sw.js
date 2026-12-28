@@ -1,5 +1,5 @@
 /* Essence Club service worker: instalación y notificaciones push */
-const CACHE = 'essence-v2';
+const CACHE = 'essence-v3';
 const SHELL = ['/icons/essence-192.png', '/icons/essence-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -15,13 +15,13 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('push', (e) => {
-  let data = { title: 'Essence', body: 'Tienes un aviso nuevo', url: '/admin/cumpleanos' };
+  let data = { title: 'Essence', body: 'Tienes un aviso nuevo', url: '/app' };
   try { data = { ...data, ...e.data.json() }; } catch (_) {}
   e.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
       icon: '/icons/essence-192.png',
-      badge: '/icons/essence-192.png',
+      badge: '/icons/essence-badge.png',
       data: { url: data.url },
       tag: data.tag || 'essence',
     })

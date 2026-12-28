@@ -65,7 +65,7 @@ export function QrSheet({ token, onClose }: { token: string; onClose: () => void
   if (next) {
     return (
       <Sheet title="Código leído" onClose={onClose}>
-        <Empty icon="check" title="Listo, ya te tenemos">Cuando registremos tu cobro verás tu cashback en tu saldo.</Empty>
+        <Empty icon="check" title="Listo, ya te tenemos">Cuando registre tu cobro verás crecer tu saldo.</Empty>
         <div className="stack tight">
           <button type="button" className="btn" onClick={onClose}>Entendido</button>
           <button type="button" className="btn line" onClick={() => { setCode(next); setNext(null); }}>Mostrar un código nuevo</button>
@@ -76,8 +76,8 @@ export function QrSheet({ token, onClose }: { token: string; onClose: () => void
   return (
     <Sheet title="Tu código" onClose={onClose}>
       <div className="qr">
-        <div>{code ? <QRCodeSVG value={`essence:${code}`} size={250} level="M" fgColor="#2B0714" title="Código QR de tu tarjeta" /> : <div className="sk" style={{ width: 250, height: 250 }} />}</div>
-        <p className="muted" style={{ fontSize: 15, maxWidth: 280 }}>Muéstralo al pagar para sumar tu visita y tu cashback. Se usa una sola vez, así que las capturas no sirven.</p>
+        <div>{code ? <QRCodeSVG value={`essence:${code}`} size={250} level="M" fgColor="#3B2B2E" title="Código QR de tu tarjeta" /> : <div className="sk" style={{ width: 250, height: 250 }} />}</div>
+        <p className="muted" style={{ fontSize: 15, maxWidth: 280 }}>Enséñamelo al pagar para sumar tu visita y tu saldo. Se usa una sola vez, así que las capturas no sirven.</p>
       </div>
     </Sheet>
   );

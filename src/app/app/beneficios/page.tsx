@@ -7,6 +7,7 @@ import { LevelNotice } from '@/components/LevelNotice';
 import { Tabs } from '@/components/Tabs';
 import { Icon } from '@/components/Icon';
 import { Group, Item, Lead, PageHead, PageSkeleton } from '@/components/ui';
+import { levelArt } from '@/lib/studio';
 import type { Level, Summary } from '@/lib/types';
 
 export default function Beneficios() {
@@ -25,49 +26,36 @@ export default function Beneficios() {
 
   if (loading || !profile) return <PageSkeleton />;
 
-  const span = sum?.next_level ? sum.next_level.min_visits - sum.level.min_visits : 1;
-  const pct = sum?.next_level ? Math.max(4, ((sum.visits_in_window - sum.level.min_visits) / span) * 100) : 100;
+  const total = sum?.next_level ? sum.next_level.min_visits - sum.level.min_visits : 0;
+  const got = sum ? sum.visits_in_window - sum.level.min_visits : 0;
 
   return (
-    <main className="wrap">
+    <main className="wrap glow">
       <PageHead title="Niveles" sub={`Cuentan tus visitas de los últimos ${sum?.window_months ?? 12} meses.`} />
       <div className="cols">
         <div>
           {sum && (
-            <Group title="Tu avance">
-              <div className="row" style={{ gap: 18 }}>
-                <span className={`swatch lg lv${sum.level.id}`} />
-                <div className="grow">
-                  <h3>Nivel {sum.level.name}</h3>
-                  <p className="muted">
-                    {sum.visits_in_window === 1 ? 'Llevas 1 visita. ' : `Llevas ${sum.visits_in_window} visitas. `}
-                    {sum.next_level ? `Con ${sum.visits_to_next} más subes a ${sum.next_level.name}.` : 'Es el nivel más alto.'}
-                  </p>
-                  <div className="bar on-light" style={{ marginTop: 12, color: 'var(--wine)' }}><span style={{ width: `${pct}%` }} /></div>
-                </div>
-              </div>
-            </Group>
+            <section style={{ marginBottom: 30 }}>
+              {total > 0 && total <= 12 && <ul className={`drops lv${sum.level.id}`} aria-hidden>{Array.from({ length: total }, (_, i) => <li key={i} className={i < got ? '' : 'off'} />)}</ul>}
+              <p style={{ fontSize: 17 }}>
+                {sum.visits_in_window === 1 ? 'Llevas 1 visita. ' : `Llevas ${sum.visits_in_window} visitas. `}
+                {sum.next_level ? `Con ${sum.visits_to_next} más eres ${sum.next_level.name}.` : 'Estás en el nivel más alto.'}
+              </p>
+            </section>
           )}
           {sum && <LevelNotice sum={sum} cta />}
-          <Group title="Qué incluye cada nivel" flush>
-            <ul className="rows">
-              {levels.map((l) => (
-                <li key={l.id} className="lvl-row">
-                  <span className={`swatch lv${l.id}`} />
-                  <div className="grow">
-                    <div className="row between">
-                      <h3>{l.name}</h3>
-                      {sum?.level.id === l.id && <span className="status">Tu nivel</span>}
-                    </div>
-                    <p className="muted" style={{ marginBottom: 12 }}>{l.min_visits === 0 ? 'Desde tu registro' : `Desde ${l.min_visits} visitas`}</p>
-                    <ul className="ticks">
-                      {l.perks.split('·').map((p) => <li key={p}><Icon name="check" /><span>{p.trim()}</span></li>)}
-                    </ul>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </Group>
+          {levels.map((l) => (
+            <section key={l.id} className="lvl-card">
+              <img src={levelArt(l.name).src} width={1140} height={756} alt={l.name} />
+              <div className="row between" style={{ marginBottom: 12 }}>
+                <p style={{ fontWeight: 600 }}>{l.min_visits === 0 ? 'Desde tu registro' : `Desde ${l.min_visits} visitas`}</p>
+                {sum?.level.id === l.id && <span className="status">Tu nivel</span>}
+              </div>
+              <ul className="ticks">
+                {l.perks.split('·').map((p) => <li key={p}><Icon name="check" /><span>{p.trim()}</span></li>)}
+              </ul>
+            </section>
+          ))}
         </div>
         {cfg && (
           <div>

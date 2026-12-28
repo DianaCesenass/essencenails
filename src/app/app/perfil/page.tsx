@@ -6,7 +6,8 @@ import { useProfile } from '@/components/useProfile';
 import { Tabs } from '@/components/Tabs';
 import { Icon } from '@/components/Icon';
 import { Field, Group, Item, Lead, PageHead, PageSkeleton, ask, notify } from '@/components/ui';
-import { AVATARS, waLink } from '@/lib/types';
+import { TONES, toneBg } from '@/lib/studio';
+import { waLink } from '@/lib/types';
 import { PushRow } from '@/components/PushRow';
 import { signOut } from '@/lib/push';
 
@@ -49,7 +50,7 @@ export default function Perfil() {
   const dirty = name !== profile.full_name || phone !== (profile.phone ?? '') || avatar !== profile.avatar;
 
   return (
-    <main className="wrap">
+    <main className="wrap glow">
       <PageHead title="Perfil" />
       <div className="cols">
         <Group title="Tus datos">
@@ -57,11 +58,11 @@ export default function Perfil() {
             <Field label="Nombre"><input value={name} minLength={2} maxLength={80} required autoComplete="name" onChange={(e) => setName(e.target.value)} /></Field>
             <Field label="Celular" hint="10 dígitos"><input type="tel" inputMode="numeric" autoComplete="tel-national" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
             <Field label="Cumpleaños" hint="No se puede cambiar."><input value={bday} disabled /></Field>
-            <div role="group" aria-label="Tu ícono">
-              <span className="legend">Tu ícono</span>
-              <div className="avatars">
-                {Object.entries(AVATARS).map(([k, v]) => (
-                  <button type="button" key={k} aria-pressed={avatar === k} aria-label={k} onClick={() => setAvatar(k)}>{v}</button>
+            <div role="group" aria-label="Tu tono favorito">
+              <span className="legend">Tu tono favorito</span>
+              <div className="tones">
+                {Object.entries(TONES).map(([k, t]) => (
+                  <button type="button" key={k} aria-pressed={avatar === k} onClick={() => setAvatar(k)}><span className="tone" style={toneBg(k)} />{t.name}</button>
                 ))}
               </div>
             </div>
@@ -73,14 +74,14 @@ export default function Perfil() {
           <Group title="Avisos y seguridad" flush>
             <ul className="rows">
               <li>
-                <PushRow title="Avisos de tus citas" sub="Cuando la confirmemos, un día antes, cuando toque retoque y si estás por bajar de nivel." />
+                <PushRow title="Avisos de tus citas" sub="Cuando la confirme, un día antes, cuando toque retoque y si estás por bajar de nivel." />
               </li>
               <li><Item lead={<Lead icon="qr" />} title="Cambiar mi código QR" sub="Si alguien le tomó foto." onClick={newQr} /></li>
             </ul>
           </Group>
           <Group title="Essence" flush>
             <ul className="rows">
-              {wa && <li><Item lead={<Lead icon="chat" />} title="Escríbenos por WhatsApp" external href={waLink(wa, `Hola, soy ${profile.full_name}.`)} /></li>}
+              {wa && <li><Item lead={<Lead icon="chat" />} title="Escríbeme por WhatsApp" external href={waLink(wa, `Hola, soy ${profile.full_name}.`)} /></li>}
               <li><Item lead={<Lead icon="doc" />} title="Aviso de privacidad" href="/aviso-privacidad" /></li>
               <li><Item lead={<Lead icon="doc" />} title="Términos del programa" href="/terminos" /></li>
             </ul>

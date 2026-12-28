@@ -59,9 +59,9 @@ async function apptEvent(caller: string, id: string) {
   if (!isAdmin) return 0;
   const { data: s } = await sb.from('settings').select('deposit_amount, deposit_hold_hours').single();
   const text: Record<string, [string, string]> = {
-    confirmed: ['Tu cita está confirmada 💅', `${when}\n${a.services_label}. ¡Te esperamos!`],
-    pending_deposit: ['Falta tu anticipo', `${when}\nEnvía ${money(s?.deposit_amount ?? 0)} en las próximas ${s?.deposit_hold_hours ?? 12} horas para confirmar tu cita.`],
-    cancelled: ['No pudimos tomar tu cita', `${when}\nElige otro horario en la app o escríbenos.`],
+    confirmed: ['Tu cita está confirmada', `${when}\n${a.services_label}. Te espero.`],
+    pending_deposit: ['Falta tu anticipo', `${when}\nMándame ${money(s?.deposit_amount ?? 0)} en las próximas ${s?.deposit_hold_hours ?? 12} horas para confirmar tu cita.`],
+    cancelled: ['No puedo tomar tu cita', `${when}\nElige otro horario en la app o escríbeme.`],
   };
   const m = text[a.status];
   return m ? sendTo([a.client_id], { title: m[0], body: m[1], url: '/app/agendar', tag }) : 0;
@@ -97,18 +97,18 @@ Deno.serve(async (req) => {
     if (error) return new Response(error.message, { status: 500 });
 
     const lines: string[] = [];
-    if (d.appointments_today) lines.push(`📅 ${d.appointments_today} citas hoy`);
-    if (d.pending_requests) lines.push(`🙋‍♀️ ${d.pending_requests} citas por aceptar`);
-    if (d.pending_deposits) lines.push(`⏳ ${d.pending_deposits} anticipos por confirmar`);
-    for (const b of d.birthdays_today) lines.push(`🎂 Hoy cumple ${b.name}${b.gift ? ` (entregar ${b.gift.toLowerCase()})` : ''}`);
-    for (const b of d.birthdays_in_3) lines.push(`🎁 En 3 días: ${b.name}${b.gift ? ` · prepara ${b.gift.toLowerCase()}` : ''}`);
+    if (d.appointments_today) lines.push(`${d.appointments_today} citas hoy`);
+    if (d.pending_requests) lines.push(`${d.pending_requests} citas por aceptar`);
+    if (d.pending_deposits) lines.push(`${d.pending_deposits} anticipos por confirmar`);
+    for (const b of d.birthdays_today) lines.push(`Hoy cumple ${b.name}${b.gift ? ` (entregar ${b.gift.toLowerCase()})` : ''}`);
+    for (const b of d.birthdays_in_3) lines.push(`En 3 días: ${b.name}${b.gift ? ` · prepara ${b.gift.toLowerCase()}` : ''}`);
     if (lines.length) {
       sent += await sendTo(d.admin_ids, { title: 'Buenos días, Essence', body: lines.join('\n'), url: '/admin/agenda', tag: `admin-${today}` });
     }
     for (const b of d.birthdays_today) {
       sent += await sendTo([b.id], {
-        title: `¡Feliz cumpleaños! 🎂`,
-        body: `Te regalamos ${money(b.bonus)} en tu monedero Essence${b.gift ? ` y un ${b.gift.toLowerCase()} en tu próxima visita` : ''}.`,
+        title: '¡Feliz cumpleaños!',
+        body: `Te regalo ${money(b.bonus)} en tu monedero Essence${b.gift ? ` y un ${b.gift.toLowerCase()} en tu próxima visita` : ''}.`,
         url: '/app', tag: `bday-${today}`,
       });
     }
@@ -119,8 +119,8 @@ Deno.serve(async (req) => {
     if (error) return new Response(error.message, { status: 500 });
     for (const r of d.reminders) {
       sent += await sendTo([r.user_id], r.status === 'pending_deposit'
-        ? { title: 'Tu cita de mañana está sin confirmar', body: `${time(r.starts_at)} · ${r.label}. Envía tu anticipo para no perder el horario.`, url: '/app/agendar', tag: `rem-${today}` }
-        : { title: 'Mañana te esperamos 💅', body: `${time(r.starts_at)} · ${r.label}. Te esperamos hasta 15 minutos después de tu hora. Si no puedes venir, avísanos por WhatsApp.`, url: '/app/agendar', tag: `rem-${today}` });
+        ? { title: 'Tu cita de mañana está sin confirmar', body: `${time(r.starts_at)} · ${r.label}. Mándame tu anticipo para no perder el horario.`, url: '/app/agendar', tag: `rem-${today}` }
+        : { title: 'Mañana te espero', body: `${time(r.starts_at)} · ${r.label}. Te espero hasta 15 minutos después de tu hora. Si no puedes venir, avísame por WhatsApp.`, url: '/app/agendar', tag: `rem-${today}` });
     }
     for (const r of d.levels) {
       const date = new Date(`${r.expires_on}T12:00:00Z`).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', timeZone: 'UTC' });

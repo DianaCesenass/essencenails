@@ -69,7 +69,7 @@ export default function Clientas() {
           <p className="muted" style={{ fontSize: 15 }}>{picked.phone ?? 'Sin celular'} · Cumple el {bday(picked)}</p>
           <div className="stack tight">
             <Link className="btn" href={`/admin/cobrar?clienta=${picked.id}`}>Atender y cobrar</Link>
-            {picked.phone && <a className="btn line" href={waLink(picked.phone, `Hola ${picked.full_name.split(' ')[0]}, te escribimos de Essence.`)} target="_blank" rel="noopener noreferrer"><Icon name="chat" />Escribir por WhatsApp</a>}
+            {picked.phone && <a className="btn line" href={waLink(picked.phone, `Hola ${picked.full_name.split(' ')[0]}, te escribo de Essence.`)} target="_blank" rel="noopener noreferrer"><Icon name="chat" />Escribir por WhatsApp</a>}
             <button type="button" className="btn line" onClick={() => resetPassword(picked)}><Icon name="key" />Crear contraseña temporal</button>
           </div>
         </Sheet>

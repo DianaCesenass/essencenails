@@ -1,7 +1,6 @@
 'use client';
-import { Icon } from './Icon';
-import { Group } from './ui';
-import { fmtDur, money, type Service } from '@/lib/types';
+import { Cost, MENU, MenuSection, bySort, menuName } from './Menu';
+import { type Service } from '@/lib/types';
 
 type Props = {
   services: Service[];
@@ -10,13 +9,6 @@ type Props = {
   /** true si el nail art sencillo le sale gratis a esta clienta */
   nailArtFree?: boolean;
 };
-
-const GROUPS: { key: Service['category']; title: string; hint?: string }[] = [
-  { key: 'manos', title: 'Manos' },
-  { key: 'pies', title: 'Pies' },
-  { key: 'retiro', title: '¿Traes producto puesto?', hint: 'Quitarlo toma tiempo extra y lo apartamos en tu cita.' },
-  { key: 'extra', title: 'Extras' },
-];
 
 export function priceOf(s: Service, nailArtFree?: boolean) {
   return s.perk === 'nail_art' && nailArtFree ? 0 : Number(s.price);
@@ -37,38 +29,27 @@ export function ServicePicker({ services, selected, onChange, nailArtFree }: Pro
 
   return (
     <div>
-      {GROUPS.map((g) => {
-        const items = services.filter((s) => s.category === g.key).sort((a, b) => a.sort - b.sort);
+      {MENU.map((cat) => {
+        const items = services.filter((s) => s.category === cat.key).sort(bySort);
         if (!items.length) return null;
-        const radio = g.key === 'retiro';
+        const radio = cat.key === 'retiro';
         return (
-          <Group key={g.key} title={g.title} note={g.hint} flush>
-            <div className="rows" role={radio ? 'radiogroup' : 'group'} aria-label={g.title}>
+          <MenuSection key={cat.key} cat={cat}>
+            <div role={radio ? 'radiogroup' : 'group'} aria-label={cat.title}>
               {radio && (
-                <button type="button" className="svc" role="radio" aria-checked={noRetiro} onClick={clearRetiro}>
-                  <span className="tick"><Icon name="check" /></span>
-                  <span className="t">Uña natural, sin producto</span>
+                <button type="button" className="line" role="radio" aria-checked={noRetiro} onClick={clearRetiro}>
+                  <span className="pick" /><span className="t">No traigo nada</span>
                 </button>
               )}
-              {items.map((s) => {
-                const p = priceOf(s, nailArtFree);
-                const free = s.perk === 'nail_art' && nailArtFree;
-                return (
-                  <button type="button" key={s.id} className="svc" role={radio ? 'radio' : 'checkbox'} aria-checked={selected.includes(s.id)} onClick={() => toggle(s)}>
-                    <span className="tick"><Icon name="check" /></span>
-                    <span>
-                      <span className="t">{s.name}</span>
-                      {s.description && <span className="muted">{s.description}</span>}
-                    </span>
-                    <span className="meta">
-                      {free ? <span className="pos">Gratis</span> : p === 0 ? 'Incluido' : `${s.price_from ? 'desde ' : ''}${money(p)}`}
-                      <small>{fmtDur(s.duration_min)}</small>
-                    </span>
-                  </button>
-                );
-              })}
+              {items.map((s) => (
+                <button type="button" key={s.id} className="line" role={radio ? 'radio' : 'checkbox'} aria-checked={selected.includes(s.id)} onClick={() => toggle(s)}>
+                  <span className="pick" />
+                  <span><span className="t">{menuName(s)}</span>{s.description && <span className="s">{s.description}</span>}</span>
+                  <Cost s={{ ...s, price: priceOf(s, nailArtFree) }} free={s.perk === 'nail_art' && nailArtFree} />
+                </button>
+              ))}
             </div>
-          </Group>
+          </MenuSection>
         );
       })}
     </div>

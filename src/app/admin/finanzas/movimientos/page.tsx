@@ -195,7 +195,7 @@ function Movimientos() {
             <Field label="Adicionales (opcional)"><input maxLength={200} placeholder="Retiro, diseño, cristalería…" value={sale.extras} onChange={(e) => setSale({ ...sale, extras: e.target.value })} /></Field>
             <Chips label="Método de pago" options={METHODS} value={sale.method} onChange={(v) => setSale({ ...sale, method: v })} />
             {sale.method === 'Efectivo' && <CashChange due={Number(sale.amount)} paid={paid} onPaid={setPaid} />}
-            <Chips label="¿Cómo nos conoció?" options={SOURCES} value={sale.source} onChange={(v) => setSale({ ...sale, source: v })} />
+            <Chips label="¿Cómo te conoció?" options={SOURCES} value={sale.source} onChange={(v) => setSale({ ...sale, source: v })} />
             <Field label="Fecha"><input type="date" max={today} value={sale.date} onChange={(e) => setSale({ ...sale, date: e.target.value })} /></Field>
             {err && <div className="msg err" role="alert">{err}</div>}
             <button className="btn">Registrar cobro</button>

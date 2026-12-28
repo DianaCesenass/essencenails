@@ -105,9 +105,9 @@ Las llaves públicas (URL de Supabase, publishable key, VAPID pública y WhatsAp
   - Toda ruta dinámica necesita `force-static` o ser solo del lado del cliente.
 - `@supabase/supabase-js` en el cliente. La seguridad depende de **RLS + RPCs `SECURITY DEFINER`** con `is_admin()`.
 - PWA: `src/app/manifest.ts` (`start_url: /app`), `public/sw.js`, `public/_headers` (cabeceras de seguridad, `no-cache` para sw.js).
-- Tipografías: Bodoni Moda (títulos de pantalla y cantidades) + Instrument Sans (todo lo demás).
+- Tipografías: Federo (títulos, precios, horas y cantidades) + Figtree (todo lo demás), las mismas de la guía de marca.
 - **Sistema de diseño** en `src/app/globals.css` (reglas al inicio del archivo) y `src/components/ui.tsx`. Antes de crear algo nuevo, usa esos componentes: `PageHead`, `Group`, `Item`, `Field`, `Num`, `Chips`, `Seg`, `Sheet`, `Empty`, `Skeleton`, `ask()` (en lugar de `confirm`) y `notify()`.
-  - Paleta fija de la marca: ciruela `#2B0714` (marca y acción principal), rosa hielo `#F5C6DA` (dinero y beneficios) y azul hielo `#B9D6F2` (citas).
+  - Paleta: café noche `#3B2B2E` (texto y botón principal), vino `#8E3040` (selección y ligas), blush `#EED7D3`, malva `#B58C90`, perla `#FAF6F3`. El esmalte en 3D (`public/img`) es el protagonista: placa = título del menú, tarjeta = nivel, gota = elegido o logrado. Sin emojis, flores ni destellos; la app habla en primera persona.
   - Una sola acción principal por pantalla. Lo relacionado va en un mismo `Group`. Crear y editar se hace en una hoja (`Sheet`), no en formularios sueltos dentro de la lista.
   - Movimiento (`src/lib/motion.ts`, `NavFade`): crossfade entre pantallas, el QR crece desde el ícono tocado (`useQrSheet`) y blur suave detrás de hojas y menú. Usa View Transitions; sin soporte o con "Reducir movimiento" el cambio es inmediato.
   - En celular la navegación va abajo; desde 960 px pasa a una barra lateral. Mantener el estilo elegante y sencillo.

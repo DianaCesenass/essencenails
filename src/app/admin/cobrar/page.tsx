@@ -11,7 +11,8 @@ import { Icon } from '@/components/Icon';
 import { Chips, Field, Group, Item, Lead, PageHead, PageSkeleton, Skeleton, notify } from '@/components/ui';
 import { CashChange, cashChange } from '@/components/CashChange';
 import { APPT_SELECT, dayStart, mxDate, type ApptRow } from '@/lib/appointments';
-import { AVATARS, addDays, fmtDay, fmtTime, money, mxToday, type Summary } from '@/lib/types';
+import { toneBg } from '@/lib/studio';
+import { addDays, fmtDay, fmtTime, money, mxToday, type Summary } from '@/lib/types';
 
 type Result = { cashback: number; welcome_bonus: number; leveled_up: boolean; summary: Summary };
 type Done = Result & { amount: number; used: number; due: number; method: string; change: number | null };
@@ -196,15 +197,13 @@ function Cobrar() {
       <PageHead title="Cobrar" onBack={reset} />
       <div className="cols">
         <div>
-          <section className={`hero lv${client.level.id}`} style={{ marginBottom: 28, padding: 18 }}>
-            <div className="row">
-              <span className="avatar">{AVATARS[client.avatar] ?? '💅'}</span>
+          <section className="who">
+              <span className="tone" style={toneBg(client.avatar)} aria-hidden />
               <div className="grow">
                 <h2>{client.full_name}</h2>
                 <p className="muted">{client.level.name} · {client.total_visits === 1 ? '1 visita' : `${client.total_visits} visitas`}{client.is_birthday_today ? ' · Cumple hoy' : client.is_birthday_month ? ' · Cumple este mes' : ''}</p>
               </div>
-              <div style={{ textAlign: 'right' }}><div className="muted">Saldo</div><div className="big" style={{ fontSize: 26 }}>{money(bal)}</div></div>
-            </div>
+              <div style={{ textAlign: 'right' }}><div className="muted">Saldo</div><div className="big">{money(bal)}</div></div>
           </section>
 
           {perks && (
@@ -254,7 +253,7 @@ function Cobrar() {
                 )}
                 <Chips label="Método de pago" options={METHODS} value={method} onChange={setMethod} />
                 {method === 'Efectivo' && <CashChange due={due} paid={paid} onPaid={setPaid} />}
-                {client.total_visits === 0 && <Chips label="¿Cómo nos conoció?" options={['Instagram', 'Maps', 'Recomendación', 'Obsession', 'Otro']} value={source} onChange={setSource} />}
+                {client.total_visits === 0 && <Chips label="¿Cómo te conoció?" options={['Instagram', 'Maps', 'Recomendación', 'Obsession', 'Otro']} value={source} onChange={setSource} />}
               </div>
             </Group>
 

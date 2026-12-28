@@ -3,20 +3,20 @@ export const dynamic = 'force-static';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Essence Club',
+    name: 'Essence, estudio de uñas',
     short_name: 'Essence',
-    description: 'Tu monedero de cashback, niveles y beneficios en Essence.',
+    description: 'Agenda tu cita, mira tu saldo y tus beneficios en Essence.',
     start_url: '/app',
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',
-    background_color: '#2B0714',
-    theme_color: '#2B0714',
+    background_color: '#B58C90',
+    theme_color: '#FFE6DE',
     lang: 'es-MX',
     icons: [
       { src: '/icons/essence-192.png', sizes: '192x192', type: 'image/png' },
       { src: '/icons/essence-512.png', sizes: '512x512', type: 'image/png' },
-      { src: '/icons/essence-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      { src: '/icons/essence-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
   };
 }

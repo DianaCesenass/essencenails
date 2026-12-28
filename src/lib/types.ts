@@ -85,18 +85,13 @@ export const STATUS_LABEL: Record<ApptStatus, string> = {
   no_show: 'No asistió',
 };
 
-export const AVATARS: Record<string, string> = {
-  nails: '💅', flor: '🌸', brillo: '✨', mariposa: '🦋', luna: '🌙',
-  diamante: '💎', fresa: '🍓', tulipan: '🌷', corazon: '🤍', cereza: '🍒',
-};
-
 export const money = (n: number | string) =>
   Number(n).toLocaleString('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: Number(n) % 1 ? 2 : 0 });
 
 export const LEDGER_LABEL: Record<LedgerRow['kind'], string> = {
-  cashback: 'Cashback de tu visita',
+  cashback: 'De tu visita',
   welcome: 'Bono de bienvenida',
-  redeem: 'Canje de saldo',
+  redeem: 'Pagaste con saldo',
   adjust: 'Ajuste',
   birthday: 'Regalo de cumpleaños',
 };

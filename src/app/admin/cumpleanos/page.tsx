@@ -43,7 +43,7 @@ export default function Cumpleanos() {
         {!rows ? <Skeleton heights={[200]} /> : rows.length === 0 ? <Empty icon="cake" title="Nadie cumple en estos días">Prueba con un rango más largo.</Empty> : (
           <ul className="rows">
             {rows.map((b) => {
-              const wa = b.phone && waLink(b.phone, `¡Feliz cumpleaños, ${b.full_name.split(' ')[0]}! 🎂💅 Te dejamos ${money(b.bonus)} de regalo en tu monedero Essence${b.gift ? ` y un ${b.gift.toLowerCase()} esperándote en tu próxima visita` : ''}. ¿Te apartamos cita?`);
+              const wa = b.phone && waLink(b.phone, `¡Feliz cumpleaños, ${b.full_name.split(' ')[0]}! Te dejé ${money(b.bonus)} de regalo en tu monedero Essence${b.gift ? ` y un ${b.gift.toLowerCase()} esperándote en tu próxima visita` : ''}. ¿Te aparto una cita?`);
               return (
                 <li key={b.client_id}>
                   <Item lead={<Initials name={b.full_name} />} title={b.full_name}

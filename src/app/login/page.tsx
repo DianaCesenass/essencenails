@@ -31,7 +31,7 @@ export default function Login() {
     : null;
 
   return (
-    <AuthShell title="Hola de nuevo" sub="Entra para ver tu saldo y tus citas.">
+    <AuthShell title="Hola de nuevo" sub="Entra para ver tus citas y tu saldo.">
       <form className="stack" onSubmit={submit}>
         <Field label="Correo"><input type="email" autoComplete="email" inputMode="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         <PasswordField label="Contraseña" autoComplete="current-password" value={password} onChange={setPassword} />

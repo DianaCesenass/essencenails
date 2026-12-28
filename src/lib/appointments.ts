@@ -26,15 +26,15 @@ export function apptMessage(r: ApptRow, d: Deposit | null) {
   const hi = `Hola ${apptName(r).split(' ')[0]}`;
   const when = `${fmtDay(r.starts_at)}, ${fmtTime(r.starts_at)}`;
   if (r.status === 'confirmed') {
-    return `${hi}, tu cita en Essence está confirmada 💅\n\n${when}\n${r.services_label}\nTotal aproximado: ${money(r.est_price)}\n\nSi necesitas cambiarla, avísanos por aquí.`;
+    return `${hi}, tu cita en Essence está confirmada\n\n${when}\n${r.services_label}\nTotal aproximado: ${money(r.est_price)}\n\nSi necesitas cambiarla, avísame por aquí.`;
   }
   if (r.status === 'pending_deposit' && d) {
-    return `${hi}, sí tenemos lugar para tu cita en Essence 💅\n\n${when}\n${r.services_label}\n\nPara confirmarla, envíanos tu anticipo de ${money(d.deposit_amount)}. Se descuenta de tu servicio.${depositReady(d) ? `\n${d.deposit_info}` : ''}\n\nTe apartamos el horario ${d.deposit_hold_hours} horas. Mándanos tu comprobante por aquí.`;
+    return `${hi}, sí tengo lugar para tu cita en Essence\n\n${when}\n${r.services_label}\n\nPara confirmarla, mándame tu anticipo de ${money(d.deposit_amount)}. Se descuenta de tu servicio.${depositReady(d) ? `\n${d.deposit_info}` : ''}\n\nTe aparto el horario ${d.deposit_hold_hours} horas. Mándame tu comprobante por aquí.`;
   }
   if (r.status === 'cancelled') {
-    return `${hi}, no podremos atenderte en Essence el ${when}. ¿Te ayudamos a buscar otro horario?`;
+    return `${hi}, no voy a poder atenderte en Essence el ${when}. ¿Te busco otro horario?`;
   }
-  return `${hi}, te escribimos de Essence sobre tu cita del ${when}`;
+  return `${hi}, te escribo de Essence sobre tu cita del ${when}`;
 }
 export const apptWa = (r: ApptRow, d: Deposit | null) => {
   const phone = apptPhone(r);

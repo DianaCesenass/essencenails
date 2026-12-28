@@ -20,7 +20,7 @@ export function PushRow({ title, sub, invite }: { title: string; sub: string; in
     setErr(null);
     if (on) { await disablePush(); setOn(false); return; }
     const r = await enablePush();
-    if (r === 'ok') { setOn(true); notify('Avisos activados. Te mandamos uno de prueba.'); } else setErr(r);
+    if (r === 'ok') { setOn(true); notify('Avisos activados. Te mandé uno de prueba.'); } else setErr(r);
   };
   if (invite && (on === null || on)) return null;
   const row = (

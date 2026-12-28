@@ -37,13 +37,13 @@ export default function Registro() {
       setMsg(error.message.includes('already') ? 'Ese correo ya tiene cuenta.' : 'No se pudo crear la cuenta. Revisa tus datos.');
       return;
     }
-    if (data.session) { router.replace('/app'); return; }   // sin confirmación por correo: entra directo
+    if (data.session) { router.replace('/app/agendar?nueva=1'); return; }   // sin confirmación por correo: entra directo
     setDone(true);
   };
 
   if (done) {
     return (
-      <AuthShell title="Revisa tu correo" sub="Te mandamos un enlace para confirmar tu cuenta. Al abrirlo entrarás a tu tarjeta Essence.">
+      <AuthShell title="Revisa tu correo" sub="Te mandé un enlace para confirmar tu cuenta. Al abrirlo entras a tu tarjeta Essence.">
         <Link className="btn" href="/login" style={{ marginTop: 24 }}>Ir a entrar</Link>
       </AuthShell>
     );
@@ -52,7 +52,7 @@ export default function Registro() {
   const maxDate = new Date(new Date().setFullYear(new Date().getFullYear() - 13)).toISOString().slice(0, 10);
 
   return (
-    <AuthShell title="Crea tu cuenta" sub={<>¿Ya tienes una? <Link href="/login">Entra aquí</Link></>}>
+    <AuthShell title="Tu primera cita" sub={<>Crea tu cuenta y elige día y hora. ¿Ya tienes una? <Link href="/login">Entra aquí</Link></>}>
       <form className="stack" onSubmit={submit} style={{ gap: 32 }}>
         <fieldset className="stack">
           <legend>Sobre ti</legend>
@@ -60,7 +60,7 @@ export default function Registro() {
           <Field label="Fecha de nacimiento" hint="Para tu regalo de cumpleaños. Después no se puede cambiar.">
             <input type="date" required min="1920-01-01" max={maxDate} value={f.birthday} onChange={set('birthday')} />
           </Field>
-          <Field label="Celular (opcional)" hint="10 dígitos, por si necesitamos escribirte por WhatsApp.">
+          <Field label="Celular (opcional)" hint="10 dígitos, para confirmarte por WhatsApp.">
             <input type="tel" inputMode="numeric" autoComplete="tel-national" value={f.phone} onChange={set('phone')} />
           </Field>
         </fieldset>
@@ -75,7 +75,7 @@ export default function Registro() {
             <span>Acepto el <Link href="/aviso-privacidad" target="_blank">aviso de privacidad</Link> y los <Link href="/terminos" target="_blank">términos del programa</Link>.</span>
           </label>
           {msg && <div className="msg err" role="alert">{msg}</div>}
-          <button className="btn" disabled={busy}>{busy ? 'Creando…' : 'Crear cuenta'}</button>
+          <button className="btn" disabled={busy}>{busy ? 'Creando…' : 'Crear cuenta y agendar'}</button>
         </div>
       </form>
     </AuthShell>

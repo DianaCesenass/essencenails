@@ -5,8 +5,7 @@ import { useProfile } from '@/components/useProfile';
 import { useFinance } from '@/components/useFinance';
 import { MonthSwitch, useMonth } from '@/components/MonthSwitch';
 import { AdminTabs } from '@/components/Tabs';
-import { Icon } from '@/components/Icon';
-import { Empty, FINANCE_TABS, Group, Item, PageHead, PageSkeleton, SegLinks, Skeleton } from '@/components/ui';
+import { Empty, Group, Item, PageHead, PageSkeleton, Skeleton } from '@/components/ui';
 import { mxToday } from '@/lib/types';
 import { buildMonth, money0, statement } from '@/lib/finance';
 
@@ -29,10 +28,7 @@ export default function Resultados() {
 
   return (
     <main className="wrap">
-      <PageHead title="Finanzas">
-        <Link className="icon-btn" href="/admin/finanzas/ajustes" aria-label="Metas y gastos fijos"><Icon name="gear" /></Link>
-      </PageHead>
-      <SegLinks label="Secciones de finanzas" links={FINANCE_TABS} />
+      <PageHead title="Lo que te quedó" back={{ href: '/admin/finanzas?ver=mes', label: 'Mi mes' }} />
       <MonthSwitch ym={ym} onChange={setYm} />
       {error && <div className="msg err" role="alert">{error}</div>}
       {!st && !error && <Skeleton heights={[90, 320, 200]} />}
@@ -41,13 +37,13 @@ export default function Resultados() {
           <Group title="Citas del mes" flush>
             <div className="kpis three">
               <div>Cobradas<b>{m.totalCount}</b></div>
-              <div>Ticket medio<b>{money0(m.totalCount ? m.totalSales / m.totalCount : 0)}</b></div>
-              <div>Ocupación<b>{m.totalSlots ? Math.round((m.totalCount / m.totalSlots) * 100) : 0}%</b></div>
+              <div>Por cita<b>{money0(m.totalCount ? m.totalSales / m.totalCount : 0)}</b></div>
+              <div>Agenda llena<b>{m.totalSlots ? Math.round((m.totalCount / m.totalSlots) * 100) : 0}%</b></div>
             </div>
           </Group>
           <div className="cols">
             <div>
-              <Group title="Cuánto te queda" flush>
+              <Group title="De lo que cobraste" flush>
                 <ul className="rows">
                   <Line label="Cobros de servicios" v={st.sales} />
                   {st.rentalIncome > 0 && <Line label="Renta de estaciones" sub={st.rentalPaid < st.rentalIncome ? `Pagado ${money0(st.rentalPaid)}` : undefined} v={st.rentalIncome} />}

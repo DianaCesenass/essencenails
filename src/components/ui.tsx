@@ -93,11 +93,6 @@ export function SegLinks({ links, label }: { links: { href: string; label: strin
     </nav>
   );
 }
-export const FINANCE_TABS = [
-  { href: '/admin/finanzas', label: 'Metas' },
-  { href: '/admin/finanzas/movimientos', label: 'Movimientos' },
-  { href: '/admin/finanzas/resultados', label: 'Resultados' },
-];
 export const CLIENT_TABS = [
   { href: '/admin/clientas', label: 'Todas' },
   { href: '/admin/cumpleanos', label: 'Cumpleaños' },

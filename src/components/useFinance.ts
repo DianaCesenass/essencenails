@@ -8,8 +8,11 @@ export type FinanceData = {
   settings: FinanceSettings; fixed: FixedCost[]; rentals: Rental[]; sales: Sale[]; expenses: Expense[]; redeemed: number;
 };
 
+/** Lo último que se leyó de cada mes: al cambiar de vista o de mes se ve de inmediato y se actualiza atrás. Solo vive en memoria. */
+const seen = new Map<string, FinanceData>();
+
 export function useFinance(ym: string, enabled: boolean) {
-  const [data, setData] = useState<FinanceData | null>(null);
+  const [, bump] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -29,7 +32,7 @@ export function useFinance(ym: string, enabled: boolean) {
     const err = [s, f, r, sa, e, l].find((x) => x.error)?.error;
     if (err) { setError(err.message); return; }
     setError(null);
-    setData({
+    seen.set(ym, {
       settings: s.data as FinanceSettings,
       fixed: (f.data as FixedCost[]) ?? [],
       rentals: (r.data as Rental[]) ?? [],
@@ -37,9 +40,10 @@ export function useFinance(ym: string, enabled: boolean) {
       expenses: (e.data as Expense[]) ?? [],
       redeemed: ((l.data as { amount: number }[]) ?? []).reduce((a, x) => a - Number(x.amount), 0),
     });
+    bump((v) => v + 1);
   }, [ym]);
 
   useEffect(() => { if (enabled) load(); }, [enabled, load]);
   useRefresh(load, enabled);
-  return { data, error, reload: load };
+  return { data: seen.get(ym) ?? null, error, reload: load };
 }

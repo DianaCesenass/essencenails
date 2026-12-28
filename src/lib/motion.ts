@@ -26,3 +26,18 @@ export function morphQr(icon: Element | null, opening: boolean, update: () => vo
     if (!opening) name('qr');
   }, 'morph').then(() => name(''));
 }
+
+/**
+ * Una pieza de Finanzas crece hasta volverse su vista, y al regresar vuelve a su lugar.
+ * El primer bloque de la vista (.lift) lleva view-transition-name: pieza en CSS; `find` devuelve la pieza en el inicio.
+ * `update` tiene que dejar la pantalla ya cambiada (flushSync).
+ */
+export function morphPiece(find: () => HTMLElement | null, opening: boolean, update: () => void) {
+  if (!canAnimate()) return update();
+  const name = (v: string) => find()?.style.setProperty('view-transition-name', v);
+  if (opening) name('pieza');
+  transition(() => {
+    update();
+    if (!opening) name('pieza');
+  }, 'morph').then(() => name(''));
+}

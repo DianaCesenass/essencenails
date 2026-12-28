@@ -86,6 +86,13 @@ export function split(amount: number, s: FinanceSettings, margin: number, fixedN
   return { supplies, reserve, local, you: amount - supplies - reserve - local };
 }
 
+/** Lo que te deja una cita de un servicio, y a dónde se va el resto: la parte del local depende del tiempo que ocupa */
+export function perVisit(price: number, minutes: number, s: FinanceSettings, margin: number, fixedNet: number) {
+  const hours = n(minutes) / 60;
+  const local = (fixedNet / workHours(s)) * hours;
+  return { apart: n(price) * (1 - margin), local, you: n(price) * margin - local, hour: perHour(price, minutes, s, margin, fixedNet) };
+}
+
 export type DayRow = { date: string; slots: number; sales: number; count: number; goals: Goals; light: Light; future: boolean };
 
 /** Todo lo que necesita el tablero para un mes */
@@ -139,6 +146,26 @@ export function buildMonth(ym: string, today: string, s: FinanceSettings, fixed:
   return { ...base, rows, totalSlots, totalSales, totalCount, toDate, toDateLight, projection, today: today_, isCurrent, isPast };
 }
 
+export type Month = ReturnType<typeof buildMonth>;
+
+/** Días del mes agrupados de lunes a domingo (la primera y la última semana pueden venir incompletas) */
+export function weeksOf(rows: DayRow[]): DayRow[][] {
+  const weeks: DayRow[][] = [];
+  for (const r of rows) {
+    if (!weeks.length || weekday(r.date) === 1) weeks.push([]);
+    weeks[weeks.length - 1].push(r);
+  }
+  return weeks;
+}
+/** Ventas, cobros y metas de varios días juntos */
+export const sumDays = (rows: DayRow[]) => rows.reduce((a, r) => ({
+  sales: a.sales + r.sales, count: a.count + r.count, slots: a.slots + r.slots,
+  goals: { keep: a.goals.keep + r.goals.keep, gain: a.goals.gain + r.goals.gain, strong: a.goals.strong + r.goals.strong },
+}), { sales: 0, count: 0, slots: 0, goals: { keep: 0, gain: 0, strong: 0 } });
+/** Cuántas citas caben todavía en el mes, contando hoy */
+export const slotsLeft = (rows: DayRow[], today: string) =>
+  rows.filter((r) => r.date >= today).reduce((a, r) => a + Math.max(0, r.slots - (r.date === today ? r.count : 0)), 0);
+
 /** Estado de resultados del mes */
 export function statement(s: FinanceSettings, fixedBudget: number, sales: number, rentals: Rental[], expenses: Expense[], redeemed: number) {
   const sum = (k: string) => expenses.filter((e) => e.kind === k).reduce((a, e) => a + n(e.amount), 0);
@@ -163,6 +190,9 @@ export const shiftMonth = (ym: string, d: number) => {
   const t = new Date(Date.UTC(y, m - 1 + d, 1));
   return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}`;
 };
+export const plural = (v: number, one: string, many = one + 's') => `${v} ${v === 1 ? one : many}`;
+/** "enero", para usar dentro de una frase */
+export const monthWord = (ym: string) => new Date(ym + '-15T12:00:00Z').toLocaleDateString('es-MX', { month: 'long', timeZone: 'UTC' });
 export const monthName = (ym: string) => {
   const t = new Date(ym + '-15T12:00:00Z').toLocaleDateString('es-MX', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   return t.charAt(0).toUpperCase() + t.slice(1);

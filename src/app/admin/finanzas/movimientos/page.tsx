@@ -9,7 +9,7 @@ import { MonthSwitch, useMonth } from '@/components/MonthSwitch';
 import { AdminTabs } from '@/components/Tabs';
 import { CashChange, cashChange } from '@/components/CashChange';
 import { Icon } from '@/components/Icon';
-import { Chips, Empty, FINANCE_TABS, Field, Group, Item, Lead, PageHead, PageSkeleton, SegLinks, Sheet, Skeleton, ask, notify } from '@/components/ui';
+import { Chips, Empty, Field, Group, Item, Lead, PageHead, PageSkeleton, Sheet, Skeleton, ask, notify } from '@/components/ui';
 import { money, mxToday } from '@/lib/types';
 import { money0, monthDays, monthName } from '@/lib/finance';
 
@@ -122,11 +122,9 @@ function Movimientos() {
 
   return (
     <main className="wrap slim">
-      <PageHead title="Finanzas">
+      <PageHead title={{ cobros: 'Cobros', gastos: 'Gastos', rentas: 'Rentas' }[tab]} back={{ href: '/admin/finanzas', label: 'Finanzas' }}>
         <button type="button" className="btn sm" onClick={() => setAdding(true)}><Icon name="plus" />{NEW}</button>
-        <Link className="icon-btn" href="/admin/finanzas/ajustes" aria-label="Metas y gastos fijos"><Icon name="gear" /></Link>
       </PageHead>
-      <SegLinks label="Secciones de finanzas" links={FINANCE_TABS} />
       <MonthSwitch ym={ym} onChange={setYm} />
       <div className="chips" role="group" aria-label="Tipo de movimiento" style={{ marginBottom: 20 }}>
         {(['cobros', 'gastos', 'rentas'] as Tab[]).map((t) => (

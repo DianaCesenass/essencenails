@@ -3,18 +3,28 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useProfile } from '@/components/useProfile';
 import { AdminTabs } from '@/components/Tabs';
+import { Count } from '@/components/finanzas/partes';
 import { Field, Group, Item, Num, PageHead, PageSkeleton, Sheet, ask, notify } from '@/components/ui';
-import { money0, hourGoal, monthlyGoals, workHours, type FinanceSettings, type FixedCost } from '@/lib/finance';
+import { money0, hourGoal, monthlyGoals, plural, workHours, type FinanceSettings, type FixedCost } from '@/lib/finance';
 
 const DAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const WEEK = [1, 2, 3, 4, 5, 6, 0];
+const STATION = 2000; // renta de estación para comparar
 
 type Draft = { id: number | null; name: string; amount: number; active: boolean };
+type Goal = 'sueldo' | 'ideal' | 'cobro' | 'horas' | 'material' | 'fondo' | 'dias';
+const TITLE: Record<Goal, string> = {
+  sueldo: 'Tu sueldo', ideal: 'Lo ideal', cobro: 'Cobro por cita', horas: 'Horas de trabajo', material: 'Material', fondo: 'Fondo de equipo', dias: 'Citas por día',
+};
 
 export default function AjustesFinanzas() {
   const { profile, loading } = useProfile({ adminOnly: true });
   const [s, setS] = useState<FinanceSettings | null>(null);
+  const [d, setD] = useState<FinanceSettings | null>(null); // lo que se está escribiendo en la hoja abierta
+  const [edit, setEdit] = useState<Goal | null>(null);
   const [fixed, setFixed] = useState<FixedCost[]>([]);
   const [cost, setCost] = useState<Draft | null>(null);
+  const [stations, setStations] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   const load = async () => {
@@ -26,20 +36,22 @@ export default function AjustesFinanzas() {
 
   if (loading || !s) return <PageSkeleton />;
 
-  const preview = monthlyGoals(s, fixed, []);
-  const rentPerStation = 2000;
-  const fake = (k: number) => Array.from({ length: k }, (_, i) => ({ id: i, month: '', tenant: '', shift: '', amount: rentPerStation, paid: true }));
-  const scenarios = [0, 1, 2].map((k) => monthlyGoals(s, fixed, fake(k)).goals);
-  const set = (k: keyof FinanceSettings) => (v: number) => setS({ ...s, [k]: v });
+  const base = monthlyGoals(s, fixed, []);
+  const visits = (x: FinanceSettings, v: number) => Math.ceil(v / Number(x.target_ticket || 1) - 1e-9);
+  const rent = (k: number) => monthlyGoals(s, fixed, Array.from({ length: k }, (_, i) => ({ id: i, month: '', tenant: '', shift: '', amount: STATION, paid: true }))).goals;
+  const open = (g: Goal) => { setErr(null); setD({ ...s, weekday_capacity: [...s.weekday_capacity], work_hours: workHours(s) }); setEdit(g); };
+  const set = (k: keyof FinanceSettings) => (v: number) => setD((x) => x && { ...x, [k]: v });
 
-  const saveSettings = async () => {
-    const { error } = await supabase().from('finance_settings').update({
-      supplies_pct: s.supplies_pct, reserve_pct: s.reserve_pct, profit_goal: s.profit_goal,
-      strong_profit_goal: s.strong_profit_goal, target_ticket: s.target_ticket, weekday_capacity: s.weekday_capacity,
-      include_reserve: s.include_reserve, work_hours: workHours(s),
-    }).eq('id', true);
-    if (error) notify(error.message.includes('check') ? 'Revisa los valores: lo ideal debe ser mayor o igual a tu sueldo.' : error.message, 'err');
-    else notify('Metas guardadas.');
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!d || !edit) return;
+    const keys: Record<Goal, (keyof FinanceSettings)[]> = {
+      sueldo: ['profit_goal'], ideal: ['strong_profit_goal'], cobro: ['target_ticket'], horas: ['work_hours'], material: ['supplies_pct'], fondo: ['reserve_pct', 'include_reserve'], dias: ['weekday_capacity'],
+    };
+    const row = Object.fromEntries(keys[edit].map((k) => [k, d[k]]));
+    const { error } = await supabase().from('finance_settings').update(row).eq('id', true);
+    if (error) return setErr(error.message.includes('check') ? 'Revisa el número: lo ideal debe ser mayor o igual a tu sueldo.' : error.message);
+    setS({ ...s, ...row }); setEdit(null); notify('Guardado.');
   };
   const reloadCosts = async () => {
     const { data } = await supabase().from('fixed_costs').select('*').order('sort');
@@ -62,65 +74,88 @@ export default function AjustesFinanzas() {
     setCost(null); reloadCosts();
   };
   const openCost = (c: Draft) => { setErr(null); setCost({ ...c }); };
+  const row = (g: Goal, value: string, sub?: string) => <li key={g}><Item title={TITLE[g]} sub={sub} end={<span className="num">{value}</span>} onClick={() => open(g)} /></li>;
+  const open7 = WEEK.filter((i) => Number(s.weekday_capacity[i]) > 0);
+  const live = d && monthlyGoals(d, fixed, []);
 
   return (
-    <main className="wrap has-cta">
-      <PageHead title="Metas y gastos fijos" back={{ href: '/admin/finanzas', label: 'Finanzas' }} />
-      <div className="cols">
-        <div>
-          <Group title="Tus metas">
-            <div className="stack">
-              <Field label="Tu sueldo base al mes" hint="Salario mínimo 2027: $10,589 al mes."><Num pre="$" value={s.profit_goal} onChange={set('profit_goal')} /></Field>
-              <Field label="Lo ideal: libre para ti al mes"><Num pre="$" value={s.strong_profit_goal} onChange={set('strong_profit_goal')} /></Field>
-              <Field label="Cobro promedio por cita"><Num pre="$" min={1} value={s.target_ticket} onChange={set('target_ticket')} /></Field>
-              <Field label="Horas de trabajo al mes" hint={`Cada hora tiene que dejarte ${money0(hourGoal(s))} para llegar a tu sueldo.`}><Num suf="horas" min={1} max={400} value={workHours(s)} onChange={set('work_hours')} /></Field>
+    <main className="wrap slim">
+      <PageHead title="Mis metas" back={{ href: '/admin/finanzas', label: 'Finanzas' }} />
+      <section className="lift need">
+        <div><p className="big">{visits(s, base.goals.keep)}</p><p className="muted">citas al mes cubren el local</p></div>
+        <div><p className="big">{visits(s, base.goals.gain)}</p><p className="muted">citas cubren también tu sueldo</p></div>
+      </section>
+
+      <Group title="Lo que quieres ganar" flush>
+        <ul className="rows">
+          {row('sueldo', money0(Number(s.profit_goal)), 'Al mes')}
+          {row('ideal', money0(Number(s.strong_profit_goal)), 'Libre para ti al mes')}
+          {row('cobro', money0(Number(s.target_ticket)), 'En promedio')}
+          {row('horas', String(workHours(s)), `Cada hora tiene que dejarte ${money0(hourGoal(s))}`)}
+          {row('dias', `${open7.reduce((a, i) => a + Number(s.weekday_capacity[i]), 0)} a la semana`, `Abres ${plural(open7.length, 'día')}`)}
+        </ul>
+      </Group>
+      <Group title="Lo que apartas de cada cobro" flush>
+        <ul className="rows">
+          {row('material', `${Number(s.supplies_pct)}%`, 'Estimado')}
+          {row('fondo', `${Number(s.reserve_pct)}%`, s.include_reserve ? 'Cuenta en tus metas' : 'No cuenta en tus metas')}
+        </ul>
+      </Group>
+      <Group title="Gastos fijos del mes" flush action={<button type="button" className="link" onClick={() => openCost({ id: null, name: '', amount: 0, active: true })}>Agregar</button>}>
+        <ul className="rows">
+          {fixed.map((c) => <li key={c.id}><Item className={c.active ? '' : 'off'} title={c.name} sub={c.active ? undefined : 'Pausado'} end={<span className="num">{money0(Number(c.amount))}</span>} onClick={() => openCost(c)} /></li>)}
+          <li><Item className="sum" title="Total" end={<span className="num">{money0(base.fixedBudget)}</span>} /></li>
+        </ul>
+      </Group>
+      <Group flush><Item title="¿Y si rento una estación?" sub="Mira cuántas citas menos necesitarías" onClick={() => setStations(true)} /></Group>
+
+      {edit && d && live && (
+        <Sheet title={TITLE[edit]} onClose={() => setEdit(null)}>
+          <form className="stack" onSubmit={save}>
+            {edit === 'sueldo' && <Field label="Al mes" hint="Salario mínimo 2027: $10,589 al mes."><Num pre="$" value={Number(d.profit_goal)} onChange={set('profit_goal')} /></Field>}
+            {edit === 'ideal' && <Field label="Libre para ti al mes"><Num pre="$" value={Number(d.strong_profit_goal)} onChange={set('strong_profit_goal')} /></Field>}
+            {edit === 'cobro' && <Field label="Lo que cobras en promedio"><Num pre="$" min={1} value={Number(d.target_ticket)} onChange={set('target_ticket')} /></Field>}
+            {edit === 'horas' && <Field label="Al mes"><Num suf="horas" min={1} max={400} value={workHours(d)} onChange={set('work_hours')} /></Field>}
+            {edit === 'material' && <Field label="De cada cobro" hint="Anota lo que compras en Gastos y en Lo que te quedó verás tu número real."><Num suf="%" max={80} value={Number(d.supplies_pct)} onChange={set('supplies_pct')} /></Field>}
+            {edit === 'fondo' && (
+              <>
+                <Field label="De cada cobro"><Num suf="%" max={30} value={Number(d.reserve_pct)} onChange={set('reserve_pct')} /></Field>
+                <label className="check-row"><input type="checkbox" checked={d.include_reserve} onChange={(e) => setD({ ...d, include_reserve: e.target.checked })} /><span>Contarlo en mis metas</span></label>
+              </>
+            )}
+            {edit === 'dias' && (
+              <>
+                <p className="muted">Un día con más citas tiene una meta más alta. Pon 0 si no abres.</p>
+                <div className="caps">{WEEK.map((i) => (
+                  <Field key={i} label={DAYS[i]}><Num max={20} inputMode="numeric" value={Number(d.weekday_capacity[i])} onChange={(v) => { const c = [...d.weekday_capacity]; c[i] = v; setD({ ...d, weekday_capacity: c }); }} /></Field>
+                ))}</div>
+              </>
+            )}
+            <div className="msg" aria-live="polite">
+              {edit === 'horas' ? <>Cada hora tiene que dejarte <b><Count value={hourGoal(d)} format={money0} /></b>.</>
+                : edit === 'dias' ? <>Son <b>{d.weekday_capacity.reduce((a, v) => a + Number(v), 0)} citas</b> a la semana como máximo.</>
+                : edit === 'ideal' ? <>Para lo ideal son <b><Count value={visits(d, live.goals.strong)} /> citas</b> al mes.</>
+                : <><b><Count value={visits(d, live.goals.keep)} /> citas</b> cubren el local y <b><Count value={visits(d, live.goals.gain)} /></b> también tu sueldo.</>}
             </div>
-          </Group>
-          <Group title="Lo que apartas de cada venta">
-            <div className="stack">
-              <div className="two">
-                <Field label="Material (estimado)"><Num suf="%" max={80} value={s.supplies_pct} onChange={set('supplies_pct')} /></Field>
-                <Field label="Fondo de equipo"><Num suf="%" max={30} value={s.reserve_pct} onChange={set('reserve_pct')} /></Field>
-              </div>
-              <p className="muted">El material es un estimado: de un cobro de {money0(Number(s.target_ticket))} son {money0(Number(s.target_ticket) * Number(s.supplies_pct) / 100)}. Registra lo que compras en Movimientos y en Resultados verás tu número real.</p>
-              <label className="check-row">
-                <input type="checkbox" checked={s.include_reserve} onChange={(e) => setS({ ...s, include_reserve: e.target.checked })} />
-                <span>Contar el fondo en las metas<br /><span className="muted">Cada meta incluirá lo que apartas para equipo y trámites.</span></span>
-              </label>
-            </div>
-          </Group>
-          <Group title="Citas posibles por día" note="Un día con más citas tiene una meta más alta. Pon 0 si no abres.">
-            <div className="caps">
-              {[1, 2, 3, 4, 5, 6, 0].map((i) => (
-                <Field key={i} label={DAYS[i]}><Num max={20} inputMode="numeric" value={s.weekday_capacity[i]}
-                  onChange={(v) => { const c = [...s.weekday_capacity]; c[i] = v; setS({ ...s, weekday_capacity: c }); }} /></Field>
+            {err && <div className="msg err" role="alert">{err}</div>}
+            <button className="btn">Guardar</button>
+          </form>
+        </Sheet>
+      )}
+
+      {stations && (
+        <Sheet title="Si rentas estaciones" onClose={() => setStations(false)}>
+          <p className="muted">Cada una de {money0(STATION)} al mes.</p>
+          <table>
+            <thead><tr><th scope="col">Citas para</th><th scope="col">Ninguna</th><th scope="col">1</th><th scope="col">2</th></tr></thead>
+            <tbody>
+              {([['El local', 'keep'], ['Tu sueldo', 'gain'], ['Lo ideal', 'strong']] as const).map(([label, k]) => (
+                <tr key={k}><th scope="row">{label}</th>{[0, 1, 2].map((i) => { const g = rent(i); return <td key={i}><b>{visits(s, g[k])}</b><br /><span className="muted small">{money0(g[k])}</span></td>; })}</tr>
               ))}
-            </div>
-          </Group>
-        </div>
-        <div>
-          <Group title="Gastos fijos del mes" flush action={<button type="button" className="link" onClick={() => openCost({ id: null, name: '', amount: 0, active: true })}>Agregar</button>}>
-            <ul className="rows">
-              {fixed.map((c) => <li key={c.id}><Item className={c.active ? '' : 'off'} title={c.name} sub={c.active ? undefined : 'Pausado'} end={<span className="num">{money0(Number(c.amount))}</span>} onClick={() => openCost(c)} /></li>)}
-              <li><Item className="sum" title="Total" end={<span className="num">{money0(preview.fixedBudget)}</span>} /></li>
-            </ul>
-          </Group>
-          <Group title="Cuánto necesitas vender" note={`Al mes, si rentas estaciones de ${money0(rentPerStation)}.`}>
-            <table>
-              <thead><tr><th scope="col"><span className="sr">Meta</span></th><th scope="col">Ninguna</th><th scope="col">1</th><th scope="col">2</th></tr></thead>
-              <tbody>
-                {([['yellow', 'Mínimo', 'keep'], ['green', 'Sueldo', 'gain'], ['top', 'Ideal', 'strong']] as const).map(([l, label, k]) => (
-                  <tr key={k}>
-                    <td><span className="row" style={{ gap: 6 }}><span className={`light ${l}`} />{label}</span></td>
-                    {scenarios.map((g, i) => <td key={i}><b>{money0(g[k])}</b><br /><span className="muted small">{Math.ceil(g[k] / s.target_ticket)} citas</span></td>)}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="muted" style={{ marginTop: 12 }}>De cada $100 que cobras te quedan ${Math.round(preview.margin * 100)} después de material{s.include_reserve ? ' y fondo' : ''}.</p>
-          </Group>
-        </div>
-      </div>
+            </tbody>
+          </table>
+        </Sheet>
+      )}
 
       {cost && (
         <Sheet title={cost.id === null ? 'Nuevo gasto fijo' : 'Editar gasto fijo'} onClose={() => setCost(null)}>
@@ -136,7 +171,6 @@ export default function AjustesFinanzas() {
           </form>
         </Sheet>
       )}
-      <div className="cta"><div><button type="button" className="btn full" onClick={saveSettings}>Guardar metas</button></div></div>
       <AdminTabs />
     </main>
   );

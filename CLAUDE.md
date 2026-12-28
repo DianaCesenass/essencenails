@@ -120,9 +120,9 @@ src/app/            páginas
   login, registro, restablecer (cambio obligatorio de contraseña temporal)
   app/              clienta: inicio (tarjeta + QR), agendar (citas), beneficios (niveles), perfil
   admin/            Hoy (siguiente cita, venta del día, pendientes), cobrar (escáner y cobro),
-                    agenda, clientas (+ cumpleanos), finanzas (metas, movimientos, resultados,
-                    ajustes) y ajustes (?ver=servicios|horario|citas|anticipos)
-src/components/     ui.tsx (piezas base), Tabs (navegación), AuthShell, Goals (semáforo), ServicePicker,
+                    agenda, clientas (+ cumpleanos), finanzas (inicio y vistas en ?ver=dia|semana|mes|
+                    separar|servicios|gastos; movimientos, resultados, ajustes) y ajustes (?ver=servicios|horario|citas|anticipos)
+src/components/     ui.tsx (piezas base), Tabs (navegación), AuthShell, Goals (semáforo de Hoy), finanzas/ (una pieza por vista), ServicePicker,
                     SlotPicker, ClientSearch, Scanner, PushRow, useProfile, useFinance…
 src/lib/            supabase.ts, finance.ts (lógica del semáforo), push.ts, types.ts
 supabase/migrations 0001–0010 (ver nota abajo)
@@ -157,6 +157,7 @@ wrangler.jsonc      name "app" — debe coincidir con el nombre del worker en Cl
 
 ### Finanzas / semáforo (`src/lib/finance.ts`, tablas `finance_settings`, `fixed_costs`, `sales`, `expenses`, `station_rentals`)
 
+- Pantallas: el inicio responde una sola cosa (cuántas citas faltan) y cada función abre su vista (`src/components/finanzas`). Lo nuevo va en su vista, no en el inicio. Colores fijos: material, local (malva) y tú (vino), siempre con su nombre.
 - Gastos fijos: $5,100 al mes (renta con agua incluida $4,000, CFE $900, limpieza $200, internet $0).
 - Ventas necesarias = (fijos − rentas de estación + utilidad) / (1 − % insumos [− % fondo]). Insumos 20 %, fondo 5 % (apagado por defecto).
 - Niveles del mes, sin rentas de estación:

@@ -3,7 +3,7 @@
 
    Reglas de la casa (guía de marca, dic 2026)
    1. El esmalte es el protagonista: renders reales en /img. Nada de flores, destellos ni adornos.
-      Placas = títulos del menú. Tarjeta = tu nivel. Gota = lo que está elegido o ya lograste.
+      Pincel = solo en la portada. Gota = tu nivel, lo que está elegido o ya lograste. Los títulos van sin pintura.
    2. Café noche escribe y es la acción principal. Una sola acción principal por pantalla.
    3. Federo para títulos, horas, precios y cantidades. Figtree para todo lo demás. No hay tercera letra.
    4. Blush y perla son el fondo; malva acompaña; vino marca lo elegido.
@@ -223,13 +223,20 @@ dialog.sheet::backdrop { background: rgba(59,43,46,.4); -webkit-backdrop-filter:
 .stack .seg, .sheet .seg { margin-bottom: 0; }
 .seg > :disabled { opacity: .5; cursor: default; }
 
-/* ---------- Esmalte: la tarjeta de tu nivel ---------- */
-.lacquer { position: relative; display: block; width: calc(100% + 24px); margin: 0 -12px; padding: 0; border: none; background: none; aspect-ratio: 1140 / 756; color: var(--cream); text-align: left; cursor: pointer; }
-.lacquer > img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.lacquer > .name { position: absolute; left: 15%; top: 14%; font-family: var(--serif); font-size: 34px; line-height: 1; }
-.lacquer > .sum { position: absolute; left: 15%; bottom: 20%; font-size: 14.5px; line-height: 1.35; }
-.lacquer .big { display: block; margin: 4px 0 0; font-size: 54px; }
-.lacquer .sk { width: 120px; height: 50px; border-radius: 10px; opacity: .35; margin-top: 6px; }
+/* ---------- Tu tarjeta de clienta: lisa, en el tono de tu nivel ---------- */
+.club { --a: #A07580; --b: #83555F; --c: #B28A92; position: relative; isolation: isolate; display: block; width: 100%; max-width: 420px; height: 184px; padding: 0; border: none; border-radius: var(--r); overflow: hidden; color: var(--cream); text-align: left; cursor: pointer;
+  background: radial-gradient(130% 160% at 8% -30%, var(--c), transparent 60%), linear-gradient(135deg, var(--a), var(--b)); box-shadow: 0 1px 0 rgba(255,255,255,.3) inset, 0 16px 26px -16px var(--b); }
+.club.vino { --a: #8E3548; --b: #6E2232; --c: #AC5565; }
+.club.noche { --a: #4A363B; --b: #2E2125; --c: #74575E; }
+.club::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(114deg, transparent 38%, rgba(255,255,255,.09) 52%, transparent 74%); }
+.club > * { position: absolute; }
+.club .wordmark { left: 22px; top: 22px; width: 90px; }
+.club .name { right: 22px; top: 21px; font-family: var(--serif); font-size: 25px; line-height: 1.15; }
+.club .sum { left: 22px; bottom: 18px; font-size: 14.5px; line-height: 1.3; }
+.club .big { display: block; margin: 3px 0 0; font-size: 44px; }
+.club .sk { width: 110px; height: 40px; border-radius: 10px; opacity: .3; margin-top: 6px; }
+.club .code { right: 22px; bottom: 20px; display: grid; justify-items: center; gap: 6px; font-size: 13px; line-height: 1.2; }
+.club .code > span { display: grid; place-items: center; width: 42px; height: 42px; border-radius: var(--r-sm); background: var(--cream); color: var(--ink); }
 .drops { display: flex; flex-wrap: wrap; gap: 2px; margin: 0 0 6px -5px; padding: 0; list-style: none; }
 .drops li { width: 34px; height: 34px; background: url('/img/gota-malva.webp') center / 100% no-repeat; }
 .drops.lv2 li { background-image: url('/img/gota-vino.webp'); }
@@ -248,14 +255,15 @@ dialog.sheet::backdrop { background: rgba(59,43,46,.4); -webkit-backdrop-filter:
 /* Un solo elemento a la vez lleva este nombre: la hoja del código o el ícono que la abre (lib/motion.ts) */
 .sheet .qr > div:first-child { view-transition-name: qr; }
 .qr svg { width: min(64vw, 250px); height: auto; }
-.levels { display: flex; gap: 6px; overflow-x: auto; margin: 0 -20px; padding: 0 12px; scroll-snap-type: x mandatory; scrollbar-width: none; }
-.levels::-webkit-scrollbar { display: none; }
-.levels > div { flex: 0 0 240px; scroll-snap-align: start; scroll-margin-left: 12px; }
-.levels img { display: block; width: 100%; height: auto; }
-.levels p { padding: 0 12px; font-size: 14.5px; color: var(--muted); }
-.levels p b { display: block; color: var(--ink); font-size: 16px; font-weight: 600; }
-.lvl-card { padding: 4px 0 28px; } .lvl-card + .lvl-card { border-top: 1px solid var(--line); padding-top: 20px; }
-.lvl-card > img { display: block; width: min(100%, 264px); height: auto; margin: 0 0 4px -10px; }
+.levels { list-style: none; margin: 0; padding: 0; }
+.levels li { display: flex; align-items: center; gap: 14px; padding: 14px 0; } .levels li + li { border-top: 1px solid #D9C2BC; }
+.levels .tone, .lvl .tone { width: 56px; height: 56px; }
+.levels h3 { font-family: var(--serif); font-weight: 400; font-size: 24px; line-height: 1.15; }
+.levels p { font-size: 14.5px; color: var(--muted); }
+.lvl { padding: 22px 0; border-top: 1px solid #D9C2BC; }
+.lvl header { display: flex; align-items: center; gap: 12px; margin: 0 0 12px -4px; }
+.lvl h2 { font-size: 28px; line-height: 1.1; }
+.lvl.mine { margin: 0 -14px; padding: 20px 18px 22px; border: none; border-radius: var(--r-lg); background: var(--blush); } .lvl.mine + .lvl { border-top: none; }
 .ticks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 15px; }
 .ticks li { display: flex; gap: 10px; }
 .ticks svg { width: 18px; height: 18px; margin-top: 2px; color: var(--wine); }
@@ -264,9 +272,9 @@ dialog.sheet::backdrop { background: rgba(59,43,46,.4); -webkit-backdrop-filter:
 body:has(.glow) { background: var(--bg) linear-gradient(178deg, #FFE6DE 0, #F8E1DB 190px, var(--bg) 560px) no-repeat; }
 .scene { display: block; width: calc(100% + 40px); margin: 0 -20px; height: auto; -webkit-mask: linear-gradient(transparent, #000 14%, #000 74%, transparent); mask: linear-gradient(transparent, #000 14%, #000 74%, transparent); }
 
-/* ---------- Menú: placa de esmalte y renglones con línea fina ---------- */
+/* ---------- Menú: título en Federo y renglones con línea fina ---------- */
 .menu { margin-bottom: 30px; }
-.menu > header img { display: block; width: calc(100% + 20px); max-width: 420px; height: auto; margin: 0 -10px; }
+.menu > header h2 { font-size: 30px; line-height: 1.1; margin-bottom: 6px; }
 .menu > header p { color: var(--muted); font-size: 14.5px; margin: 0 0 4px; }
 .menu .line { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 0; border: none; border-top: 1px solid #D9C2BC; background: none; text-align: left; color: inherit; text-decoration: none; }
 .menu > header + .line, .menu .line:first-child { border-top: none; }
@@ -378,12 +386,12 @@ th { font-size: 13px; color: var(--muted); font-weight: 500; border-top: none; }
 .land > section { max-width: 520px; margin: 0 auto; padding: 44px 24px 0; }
 .land > section > h2 { font-size: 30px; line-height: 1.1; }
 .land > section > h2 + p { color: var(--muted); margin: 8px 0 18px; }
+.land .menus { margin-top: 20px; } .land .menu > header h2 { font-size: 24px; color: var(--mauve-deep); }
 .works { display: flex; gap: 10px; overflow-x: auto; margin: 18px -24px 0; padding: 0 24px; scroll-snap-type: x mandatory; scroll-padding: 24px; scrollbar-width: none; }
 .works::-webkit-scrollbar { display: none; }
 .works figure { flex: 0 0 68%; max-width: 300px; margin: 0; scroll-snap-align: start; }
 .works img { display: block; width: 100%; height: auto; border-radius: var(--r-sm); }
 .works figcaption { padding: 10px 2px 0; font-family: var(--serif); font-size: 19px; }
-.land .levels { margin: 0 -24px; padding: 0 14px; }
 .land .foot { padding: 48px 24px calc(40px + env(safe-area-inset-bottom)); text-align: center; font-size: 14px; }
 .land .place { padding-bottom: 0; text-align: center; }
 .land .place .scene { width: calc(100% + 48px); margin: 0 -24px -14px; }
@@ -433,10 +441,9 @@ th { font-size: 13px; color: var(--muted); font-weight: 500; border-top: none; }
   .land h1 { font-size: 60px; }
   .land > section { max-width: 1040px; padding: 80px 40px 0; }
   .land .works { margin: 18px 0 0; padding: 0; } .works figure { flex: 1; max-width: none; }
-  .land .menus { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 64px; margin-top: 12px; }
-  .land .levels { margin: 0; padding: 0; } .land .levels > div { flex: 1; }
+  .land .menus { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 64px; margin-top: 20px; }
+  .land .levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; } .land .levels li + li { border-top: none; }
   .land .place .scene { width: 460px; margin: 0 auto -14px; }
-  .lacquer { width: 100%; max-width: 480px; margin: 0; }
 }
 .kpis.three { grid-template-columns: repeat(3, 1fr); }
 .kpis.three > div { padding: 14px 12px; }

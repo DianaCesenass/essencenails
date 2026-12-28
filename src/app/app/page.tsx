@@ -3,12 +3,13 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useProfile } from '@/components/useProfile';
+import { Icon } from '@/components/Icon';
 import { Tabs, useQrSheet } from '@/components/Tabs';
 import { Empty, Group, Item, Lead, PageSkeleton } from '@/components/ui';
 import { LevelNotice } from '@/components/LevelNotice';
 import { InstallPrompt } from '@/components/InstallPrompt';
 import { Cost, bySort } from '@/components/Menu';
-import { levelArt } from '@/lib/studio';
+import { levelTone } from '@/lib/studio';
 import { LEDGER_LABEL, STATUS_LABEL, fmtDay, fmtTime, money, type LedgerRow, type Service, type Summary } from '@/lib/types';
 
 const SHORT = 4;
@@ -66,7 +67,6 @@ export default function Tarjeta() {
     sum.nail_art_status === 'included' && { k: 'n', icon: 'polish', title: 'Nail art sencillo gratis', sub: 'Incluido en cada visita.' },
   ].filter((x) => !!x) : [];
 
-  const art = levelArt(sum?.level.name);
   // Cada visita es una gota: las que ya llevas y las que faltan para el siguiente nivel
   const total = sum?.next_level ? sum.next_level.min_visits - sum.level.min_visits : 0;
   const got = sum ? sum.visits_in_window - sum.level.min_visits : 0;
@@ -77,21 +77,21 @@ export default function Tarjeta() {
 
   return (
     <main className="wrap glow">
-      <header className="head" style={{ alignItems: 'center', marginBottom: 8 }}>
-        <span className="wordmark" role="img" aria-label="Essence" />
+      <header className="head" style={{ alignItems: 'center', marginBottom: 0 }}>
+        <h1>{greeting()}, {first}</h1>
         {profile.role === 'admin' && <div className="acts"><Link className="btn line sm" href="/admin">Panel</Link></div>}
       </header>
-      <h1>{greeting()}, {first}</h1>
 
-      <div className="cols" style={{ marginTop: 10 }}>
+      <div className="cols" style={{ marginTop: 18 }}>
         <div>
-          <button type="button" className="lacquer" onClick={qr.show} aria-label={sum ? `Tu tarjeta: nivel ${sum.level.name}, saldo ${money(sum.balance)}. Mostrar mi código` : 'Tu tarjeta'}>
-            <img src={art.src} width={1140} height={756} alt="" />
-            {sum && !art.named && <span className="name">{sum.level.name}</span>}
+          <button type="button" className={`club ${levelTone(sum?.level.name)}`} onClick={qr.show} aria-label={sum ? `Tu tarjeta: nivel ${sum.level.name}, saldo ${money(sum.balance)}. Mostrar mi código` : 'Tu tarjeta'}>
+            <span className="wordmark" aria-hidden />
+            <span className="name">{sum?.level.name}</span>
             <span className="sum">Tu saldo{sum ? <span className="big">{money(sum.balance)}</span> : <span className="sk" style={{ display: 'block' }} />}</span>
+            <span className="code"><span><Icon name="qr" /></span>Mi código</span>
           </button>
           {sum && (
-            <div style={{ margin: '2px 0 30px' }}>
+            <div style={{ margin: '16px 0 26px' }}>
               {total > 0 && total <= 12 && <ul className={`drops lv${sum.level.id}`} aria-hidden>{Array.from({ length: total }, (_, i) => <li key={i} className={i < got ? '' : 'off'} />)}</ul>}
               <p className="muted" style={{ fontSize: 15 }}>
                 {sum.next_level

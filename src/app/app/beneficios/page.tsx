@@ -7,7 +7,7 @@ import { LevelNotice } from '@/components/LevelNotice';
 import { Tabs } from '@/components/Tabs';
 import { Icon } from '@/components/Icon';
 import { Group, Item, Lead, PageHead, PageSkeleton } from '@/components/ui';
-import { levelArt } from '@/lib/studio';
+import { levelDrop } from '@/lib/studio';
 import type { Level, Summary } from '@/lib/types';
 
 export default function Beneficios() {
@@ -45,12 +45,12 @@ export default function Beneficios() {
           )}
           {sum && <LevelNotice sum={sum} cta />}
           {levels.map((l) => (
-            <section key={l.id} className="lvl-card">
-              <img src={levelArt(l.name).src} width={1140} height={756} alt={l.name} />
-              <div className="row between" style={{ marginBottom: 12 }}>
-                <p style={{ fontWeight: 600 }}>{l.min_visits === 0 ? 'Desde tu registro' : `Desde ${l.min_visits} visitas`}</p>
-                {sum?.level.id === l.id && <span className="status">Tu nivel</span>}
-              </div>
+            <section key={l.id} className={`lvl${sum?.level.id === l.id ? ' mine' : ''}`}>
+              <header>
+                <span className="tone" style={levelDrop(l.name)} aria-hidden />
+                <div className="grow"><h2>{l.name}</h2><p className="muted">{l.min_visits === 0 ? 'Desde tu registro' : `Desde ${l.min_visits} visitas`}</p></div>
+                {sum?.level.id === l.id && <span className="status confirmed">Tu nivel</span>}
+              </header>
               <ul className="ticks">
                 {l.perks.split('·').map((p) => <li key={p}><Icon name="check" /><span>{p.trim()}</span></li>)}
               </ul>

@@ -5,10 +5,10 @@ import { supabase } from '@/lib/supabase';
 import { useProfile } from '@/components/useProfile';
 import { AdminTabs } from '@/components/Tabs';
 import { Icon } from '@/components/Icon';
-import { CLIENT_TABS, Empty, Initials, Item, PageHead, PageSkeleton, SegLinks, Sheet, Skeleton, ask, notify } from '@/components/ui';
+import { CLIENT_TABS, Empty, Item, PageHead, PageSkeleton, SegLinks, Sheet, Skeleton, Tone, ask, notify } from '@/components/ui';
 import { waLink } from '@/lib/types';
 
-type Row = { id: string; full_name: string; phone: string | null; birthday: string; created_at: string };
+type Row = { id: string; full_name: string; phone: string | null; birthday: string; created_at: string; avatar: string };
 
 export default function Clientas() {
   const { profile, loading } = useProfile({ adminOnly: true });
@@ -32,7 +32,7 @@ export default function Clientas() {
     if (!profile) return;
     const t = setTimeout(async () => {
       let query = supabase().from('profiles')
-        .select('id, full_name, phone, birthday, created_at', { count: 'exact' })
+        .select('id, full_name, phone, birthday, created_at, avatar', { count: 'exact' })
         .eq('role', 'client').order('full_name').limit(50);
       const term = q.trim().replace(/[%,()]/g, '');
       if (term) query = query.or(`full_name.ilike.%${term}%,phone.ilike.%${term}%`);
@@ -59,7 +59,7 @@ export default function Clientas() {
       ) : (
         <div className="box flush">
           <ul className="rows">
-            {rows.map((r) => <li key={r.id}><Item lead={<Initials name={r.full_name} />} title={r.full_name} sub={r.phone ?? 'Sin celular'} onClick={() => setPicked(r)} /></li>)}
+            {rows.map((r) => <li key={r.id}><Item lead={<Tone name={r.full_name} tone={r.avatar} />} title={r.full_name} sub={r.phone ?? 'Sin celular'} onClick={() => setPicked(r)} /></li>)}
           </ul>
         </div>
       )}

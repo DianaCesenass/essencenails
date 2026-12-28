@@ -18,6 +18,7 @@ export type FinanceSettings = {
   target_ticket: number;
   weekday_capacity: number[]; // [dom..sáb]
   include_reserve: boolean;
+  work_hours?: number; // horas de trabajo al mes (reparten el local y tu sueldo por hora)
 };
 export type FixedCost = { id: number; name: string; amount: number; active: boolean; sort: number };
 export type Sale = {
@@ -69,6 +70,21 @@ export function lightFor(sales: number, g: Goals, open = true): Light {
 }
 
 const scale = (g: Goals, f: number): Goals => ({ keep: g.keep * f, gain: g.gain * f, strong: g.strong * f });
+
+export const workHours = (s: FinanceSettings) => n(s.work_hours) || 75;
+/** Lo que tiene que dejarte cada hora para llegar a tu sueldo */
+export const hourGoal = (s: FinanceSettings) => n(s.profit_goal) / workHours(s);
+/** Lo que te deja una hora de un servicio, ya sin material (ni fondo, si lo cuentas) ni la parte del local */
+export function perHour(price: number, minutes: number, s: FinanceSettings, margin: number, fixedNet: number) {
+  return (n(price) * margin) / (n(minutes) / 60) - fixedNet / workHours(s);
+}
+/** Cómo se reparte un cobro cuando el mes llega a tu sueldo: material, fondo (si lo cuentas), local y tú */
+export function split(amount: number, s: FinanceSettings, margin: number, fixedNet: number, gain: number) {
+  const supplies = amount * n(s.supplies_pct) / 100;
+  const reserve = s.include_reserve ? amount * n(s.reserve_pct) / 100 : 0;
+  const local = Math.min(amount * margin, gain > 0 ? amount * fixedNet / gain : 0);
+  return { supplies, reserve, local, you: amount - supplies - reserve - local };
+}
 
 export type DayRow = { date: string; slots: number; sales: number; count: number; goals: Goals; light: Light; future: boolean };
 

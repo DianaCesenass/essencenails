@@ -52,7 +52,7 @@ export default function Resultados() {
                   <Line label="Cobros de servicios" v={st.sales} />
                   {st.rentalIncome > 0 && <Line label="Renta de estaciones" sub={st.rentalPaid < st.rentalIncome ? `Pagado ${money0(st.rentalPaid)}` : undefined} v={st.rentalIncome} />}
                   {st.redeemed > 0 && <Line label="Saldo que usaron clientas" v={-st.redeemed} />}
-                  <Line label="Insumos" sub={`${supplies}% apartado`} v={-st.supplies} />
+                  <Line label="Material" sub={`${supplies}%, estimado`} v={-st.supplies} />
                   <Line label="Gastos fijos" v={-st.fixedBudget} />
                   {st.other > 0 && <Line label="Otros gastos" v={-st.other} />}
                   <Line label="Libre para ti" v={st.free} total />
@@ -64,13 +64,13 @@ export default function Resultados() {
             <div>
               <Group title="Lo que gastaste de verdad" flush>
                 <ul className="rows">
-                  <Line label="Insumos comprados" sub={`Apartaste ${money0(st.supplies)}`} v={st.suppliesReal} />
+                  <Line label="Material comprado" sub={`Apartaste ${money0(st.supplies)}`} v={st.suppliesReal} />
                   <Line label="Gastos fijos pagados" sub={`Presupuesto ${money0(st.fixedBudget)}`} v={st.fixedReal} />
                   <Line label="Equipo y trámites" sub={`Fondo del mes ${money0(st.reserve)}`} v={st.reserveUsed} />
                 </ul>
                 {st.sales > 0 && st.suppliesReal > 0 && Math.abs(st.suppliesRealPct - supplies) >= 3 && (
                   <p className="msg" style={{ margin: 16 }}>
-                    Tus insumos van en {st.suppliesRealPct.toFixed(0)}% de las ventas, no {supplies}%. Si se repite al cierre, <Link href="/admin/finanzas/ajustes">ajusta tus metas</Link>.
+                    Tu material va en {st.suppliesRealPct.toFixed(0)}% de las ventas, no {supplies}%. Si se repite al cierre, <Link href="/admin/finanzas/ajustes">ajusta tus metas</Link>.
                   </p>
                 )}
               </Group>

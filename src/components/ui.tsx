@@ -1,10 +1,15 @@
 'use client';
+import { toneBg } from '@/lib/studio';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { Icon } from './Icon';
 
 /* ---------- Estructura ---------- */
+/** La gota del tono que eligió cada clienta, con sus iniciales */
+export function Tone({ name, tone }: { name: string; tone: string }) {
+  return <span className={`tone ini${['corazon', 'brillo', 'flor'].includes(tone) ? ' dark' : ''}`} style={toneBg(tone)} aria-hidden>{name.split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()}</span>;
+}
 export function PageHead({ title, sub, back, onBack, children }: {
   title: string; sub?: React.ReactNode; back?: { href: string; label: string }; onBack?: () => void; children?: React.ReactNode;
 }) {

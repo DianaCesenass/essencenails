@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase';
 import { useProfile } from '@/components/useProfile';
 import { AdminTabs } from '@/components/Tabs';
 import { Field, Group, Item, Num, PageHead, PageSkeleton, Sheet, ask, notify } from '@/components/ui';
-import { money0, monthlyGoals, type FinanceSettings, type FixedCost } from '@/lib/finance';
+import { money0, hourGoal, monthlyGoals, workHours, type FinanceSettings, type FixedCost } from '@/lib/finance';
 
 const DAYS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
@@ -36,7 +36,7 @@ export default function AjustesFinanzas() {
     const { error } = await supabase().from('finance_settings').update({
       supplies_pct: s.supplies_pct, reserve_pct: s.reserve_pct, profit_goal: s.profit_goal,
       strong_profit_goal: s.strong_profit_goal, target_ticket: s.target_ticket, weekday_capacity: s.weekday_capacity,
-      include_reserve: s.include_reserve,
+      include_reserve: s.include_reserve, work_hours: workHours(s),
     }).eq('id', true);
     if (error) notify(error.message.includes('check') ? 'Revisa los valores: lo ideal debe ser mayor o igual a tu sueldo.' : error.message, 'err');
     else notify('Metas guardadas.');
@@ -72,15 +72,17 @@ export default function AjustesFinanzas() {
             <div className="stack">
               <Field label="Tu sueldo base al mes" hint="Salario mínimo 2027: $10,589 al mes."><Num pre="$" value={s.profit_goal} onChange={set('profit_goal')} /></Field>
               <Field label="Lo ideal: libre para ti al mes"><Num pre="$" value={s.strong_profit_goal} onChange={set('strong_profit_goal')} /></Field>
-              <Field label="Ticket promedio objetivo"><Num pre="$" min={1} value={s.target_ticket} onChange={set('target_ticket')} /></Field>
+              <Field label="Cobro promedio por cita"><Num pre="$" min={1} value={s.target_ticket} onChange={set('target_ticket')} /></Field>
+              <Field label="Horas de trabajo al mes" hint={`Cada hora tiene que dejarte ${money0(hourGoal(s))} para llegar a tu sueldo.`}><Num suf="horas" min={1} max={400} value={workHours(s)} onChange={set('work_hours')} /></Field>
             </div>
           </Group>
           <Group title="Lo que apartas de cada venta">
             <div className="stack">
               <div className="two">
-                <Field label="Insumos"><Num suf="%" max={80} value={s.supplies_pct} onChange={set('supplies_pct')} /></Field>
+                <Field label="Material (estimado)"><Num suf="%" max={80} value={s.supplies_pct} onChange={set('supplies_pct')} /></Field>
                 <Field label="Fondo de equipo"><Num suf="%" max={30} value={s.reserve_pct} onChange={set('reserve_pct')} /></Field>
               </div>
+              <p className="muted">El material es un estimado: de un cobro de {money0(Number(s.target_ticket))} son {money0(Number(s.target_ticket) * Number(s.supplies_pct) / 100)}. Registra lo que compras en Movimientos y en Resultados verás tu número real.</p>
               <label className="check-row">
                 <input type="checkbox" checked={s.include_reserve} onChange={(e) => setS({ ...s, include_reserve: e.target.checked })} />
                 <span>Contar el fondo en las metas<br /><span className="muted">Cada meta incluirá lo que apartas para equipo y trámites.</span></span>
@@ -115,7 +117,7 @@ export default function AjustesFinanzas() {
                 ))}
               </tbody>
             </table>
-            <p className="muted" style={{ marginTop: 12 }}>De cada $100 que cobras te quedan ${Math.round(preview.margin * 100)} después de insumos{s.include_reserve ? ' y fondo' : ''}.</p>
+            <p className="muted" style={{ marginTop: 12 }}>De cada $100 que cobras te quedan ${Math.round(preview.margin * 100)} después de material{s.include_reserve ? ' y fondo' : ''}.</p>
           </Group>
         </div>
       </div>

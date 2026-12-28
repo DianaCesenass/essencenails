@@ -1,11 +1,11 @@
 import { fmtDur, money, type Service } from '@/lib/types';
 
 /** Los cuatro apartados del menú */
-export const MENU: { key: Service['category']; title: string; note?: string }[] = [
-  { key: 'manos', title: 'Manos' },
-  { key: 'pies', title: 'Pies' },
-  { key: 'retiro', title: 'Retiros', note: '¿Traes producto puesto? Lo quito con cuidado y aparto ese tiempo en tu cita.' },
-  { key: 'extra', title: 'Extras' },
+export const MENU: { key: Service['category']; title: string; tone: string; note?: string }[] = [
+  { key: 'manos', title: 'Manos', tone: 'vino' },
+  { key: 'pies', title: 'Pies', tone: 'noche' },
+  { key: 'retiro', title: 'Retiros', tone: 'cacao', note: '¿Traes producto puesto? Lo quito con cuidado y aparto ese tiempo en tu cita.' },
+  { key: 'extra', title: 'Extras', tone: 'malva' },
 ];
 /** Bajo el título Retiros sobra decir "Retiro de"; en tu cita y en WhatsApp sí va completo */
 export const menuName = (s: Service) => (s.category === 'retiro' ? s.name.replace(/^Retiro de (.)/, (_, c: string) => c.toUpperCase()) : s.name);
@@ -15,7 +15,7 @@ export function MenuSection({ cat, children }: { cat: (typeof MENU)[number]; chi
   return (
     <section className="menu">
       <header>
-        <h2>{cat.title}</h2>
+        <h2 className={`trazo ${cat.tone}`}>{cat.title}</h2>
         {cat.note && <p>{cat.note}</p>}
       </header>
       {children}

@@ -53,6 +53,7 @@ function Ajustes() {
   };
   useEffect(() => { if (profile) load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [profile]);
 
+  const [allOff, setAllOff] = useState(false);
   const go = (v: View | null) => { router.push(v ? `/admin/ajustes?ver=${v}` : '/admin/ajustes'); };
 
   const saveService = async (e: React.FormEvent) => {
@@ -97,7 +98,7 @@ function Ajustes() {
             </ul>
           </Group>
           <Group title="Dinero" flush>
-            <Item lead={<Lead icon="chart" />} title="Metas y gastos fijos" sub="Tu sueldo, insumos y renta" href="/admin/finanzas/ajustes" />
+            <Item lead={<Lead icon="chart" />} title="Metas y gastos fijos" sub="Tu sueldo, material y local" href="/admin/finanzas/ajustes" />
           </Group>
           <Group title="Este celular" flush>
             <PushRow title="Avisos en este celular" sub="Solicitudes y cancelaciones al momento, y tu resumen a las 8:00 a.m." />
@@ -142,10 +143,11 @@ function Ajustes() {
           <Group title="Días bloqueados" note="Nadie puede agendar en estos horarios." flush={!!off.length}>
             {off.length === 0 ? <Empty icon="clock" title="Sin bloqueos próximos" /> : (
               <ul className="rows">
-                {off.map((o) => (
+                {(allOff ? off : off.slice(0, 3)).map((o) => (
                   <li key={o.id}><Item title={o.reason || 'Bloqueado'} sub={<>{offWhen(o)}<br />{o.staff_id ? staff.find((s) => s.id === o.staff_id)?.name : 'Todo el local'}</>}
                     end={<button type="button" className="icon-btn bare" aria-label="Quitar bloqueo" onClick={async () => { if (await unblock(o.id)) load(); }}><Icon name="close" /></button>} /></li>
                 ))}
+                {off.length > 3 && !allOff && <li><Item title={`Ver los ${off.length}`} onClick={() => setAllOff(true)} /></li>}
               </ul>
             )}
           </Group>
@@ -159,7 +161,7 @@ function Ajustes() {
               </ul>
             </Group>
           ))}
-          <p className="muted">Para cambiar el horario o agregar manicuristas: Supabase, Table Editor, tablas <code>staff</code> y <code>staff_hours</code>.</p>
+          <p className="muted">Tu horario de la semana se cambia en la base de datos: pídele a Claude que lo ajuste.</p>
           <AdminTabs />
         </>
       )}

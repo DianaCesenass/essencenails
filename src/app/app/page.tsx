@@ -9,7 +9,7 @@ import { Empty, Group, Item, Lead, PageSkeleton } from '@/components/ui';
 import { LevelNotice } from '@/components/LevelNotice';
 import { InstallPrompt } from '@/components/InstallPrompt';
 import { Cost, bySort } from '@/components/Menu';
-import { levelTone } from '@/lib/studio';
+import { levelCard } from '@/lib/studio';
 import { LEDGER_LABEL, STATUS_LABEL, fmtDay, fmtTime, money, type LedgerRow, type Service, type Summary } from '@/lib/types';
 
 const SHORT = 4;
@@ -77,15 +77,16 @@ export default function Tarjeta() {
 
   return (
     <main className="wrap glow">
-      <header className="head" style={{ alignItems: 'center', marginBottom: 0 }}>
-        <h1>{greeting()}, {first}</h1>
+      <header className="head" style={{ alignItems: 'center', marginBottom: 8 }}>
+        <span className="wordmark" role="img" aria-label="Essence" />
         {profile.role === 'admin' && <div className="acts"><Link className="btn line sm" href="/admin">Panel</Link></div>}
       </header>
+      <h1>{greeting()}, {first}</h1>
 
-      <div className="cols" style={{ marginTop: 18 }}>
+      <div className="cols" style={{ marginTop: 14 }}>
         <div>
-          <button type="button" className={`club ${levelTone(sum?.level.name)}`} onClick={qr.show} aria-label={sum ? `Tu tarjeta: nivel ${sum.level.name}, saldo ${money(sum.balance)}. Mostrar mi código` : 'Tu tarjeta'}>
-            <span className="wordmark" aria-hidden />
+          <button type="button" className="club" onClick={qr.show} aria-label={sum ? `Tu tarjeta: nivel ${sum.level.name}, saldo ${money(sum.balance)}. Mostrar mi código` : 'Tu tarjeta'}>
+            {sum && <img src={levelCard(sum.level.name)} width={1080} height={612} alt="" />}
             <span className="name">{sum?.level.name}</span>
             <span className="sum">Tu saldo{sum ? <span className="big">{money(sum.balance)}</span> : <span className="sk" style={{ display: 'block' }} />}</span>
             <span className="code"><span><Icon name="qr" /></span>Mi código</span>

@@ -7,9 +7,11 @@ export const STUDIO = {
   instagram: '_essence.studio_',
 };
 
-/** El tono de cada nivel: su gota (public/img) y el color de su tarjeta (.club en globals.css). Un nivel nuevo o renombrado sale en malva. */
+/** El tono de cada nivel: su gota (public/img) y su tarjeta de gel. Un nivel nuevo o renombrado sale en malva. */
 const LEVELS: Record<string, string> = { Clásica: 'malva', Glam: 'vino', Icónica: 'noche' };
 export const levelTone = (name?: string) => LEVELS[name ?? ''] ?? 'malva';
+const CARD: Record<string, string> = { malva: 'clasica', vino: 'glam', noche: 'iconica' };
+export const levelCard = (name?: string) => `/img/tarjeta-${CARD[levelTone(name)]}.webp`;
 export const levelDrop = (name?: string) => ({ backgroundImage: `url(/img/gota-${levelTone(name)}.webp)` });
 
 /** Tu tono: la gota de esmalte que cada clienta elige en su perfil. Las llaves son las que ya estaban guardadas. */
